@@ -351,5 +351,26 @@
       <ref role="20lvS9" node="4ReOe_jzW76" resolve="Expression" />
     </node>
   </node>
+  <node concept="1TIwiD" id="6AhciV5Y5xp">
+    <property role="EcuMT" value="7606915322565122137" />
+    <property role="TrG5h" value="SortingIntType" />
+    <ref role="1TJDcQ" to="tpck:gw2VY9q" resolve="BaseConcept" />
+  </node>
+  <node concept="1TIwiD" id="6AhciV5Y5xq">
+    <property role="EcuMT" value="7606915322565122138" />
+    <property role="TrG5h" value="SortingBoolType" />
+    <ref role="1TJDcQ" to="tpck:gw2VY9q" resolve="BaseConcept" />
+  </node>
+  <node concept="1TIwiD" id="6AhciV5Y5xr">
+    <property role="EcuMT" value="7606915322565122139" />
+    <property role="TrG5h" value="SortingEnumType" />
+    <ref role="1TJDcQ" to="tpck:gw2VY9q" resolve="BaseConcept" />
+    <node concept="1TJgyj" id="6AhciV5Yo24" role="1TKVEi">
+      <property role="IQ2ns" value="7606915322565197956" />
+      <property role="20kJfa" value="attribute" />
+      <property role="20lbJX" value="fLJekj4/_1" />
+      <ref role="20lvS9" node="4ReOe_jBXSN" resolve="EnumAttribute" />
+    </node>
+  </node>
 </model>
 
