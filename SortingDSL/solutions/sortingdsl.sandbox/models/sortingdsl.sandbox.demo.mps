@@ -267,5 +267,128 @@
       </node>
     </node>
   </node>
+  <node concept="ugh4C" id="4ReOe_jFzLT">
+    <property role="TrG5h" value="DistributionCenter" />
+    <node concept="ukgVr" id="4ReOe_jFzLU" role="ugh4w">
+      <property role="TrG5h" value="weight" />
+      <property role="ukgVs" value="1" />
+      <property role="ukgVv" value="30" />
+    </node>
+    <node concept="ugh4E" id="4ReOe_jFzLV" role="ugh4w">
+      <property role="TrG5h" value="fragile" />
+    </node>
+    <node concept="ukgVq" id="4ReOe_jFzLW" role="ugh4w">
+      <property role="TrG5h" value="destination" />
+      <node concept="ukgVt" id="4ReOe_jFzLX" role="ukgVu">
+        <property role="TrG5h" value="LOCAL" />
+      </node>
+      <node concept="ukgVt" id="4ReOe_jFzLY" role="ukgVu">
+        <property role="TrG5h" value="INTERNATIONAL" />
+      </node>
+    </node>
+    <node concept="ugh4H" id="4ReOe_jFzLZ" role="ugh4z">
+      <property role="TrG5h" value="Standard" />
+    </node>
+    <node concept="ugh4H" id="4ReOe_jFzM0" role="ugh4z">
+      <property role="TrG5h" value="Heavy" />
+    </node>
+    <node concept="ugh4H" id="4ReOe_jFzM1" role="ugh4z">
+      <property role="TrG5h" value="Express" />
+    </node>
+    <node concept="ugh4H" id="4ReOe_jFzM2" role="ugh4z">
+      <property role="TrG5h" value="Special" />
+    </node>
+    <node concept="ugh4G" id="4ReOe_jFzM3" role="ugh4y">
+      <property role="TrG5h" value="R1" />
+      <ref role="ugh4T" node="4ReOe_jFzLZ" resolve="Standard" />
+      <node concept="urfYw" id="4ReOe_jFzM4" role="ugh4A">
+        <node concept="urfYw" id="4ReOe_jFzM5" role="urfYA">
+          <node concept="urfYx" id="4ReOe_jFzM6" role="urfYA">
+            <property role="urfYy" value="390sruKEbDp/LE" />
+            <node concept="ugh4I" id="4ReOe_jFzM7" role="urfY_">
+              <ref role="ugh4V" node="4ReOe_jFzLU" resolve="weight" />
+            </node>
+            <node concept="ugh4x" id="4ReOe_jFzM8" role="urfY$">
+              <property role="ugh4U" value="3bUSPfoG0Kh/INTEGER" />
+              <property role="ugh4X" value="10" />
+            </node>
+          </node>
+          <node concept="urfYx" id="4ReOe_jFzM9" role="urfYT">
+            <node concept="ugh4I" id="4ReOe_jFzMa" role="urfY_">
+              <ref role="ugh4V" node="4ReOe_jFzLW" resolve="destination" />
+            </node>
+            <node concept="ugh4x" id="4ReOe_jFzMb" role="urfY$">
+              <property role="ugh4U" value="14ucbpxAJUW/ENUM" />
+              <ref role="ureBY" node="4ReOe_jFzLX" resolve="LOCAL" />
+            </node>
+          </node>
+        </node>
+        <node concept="urfYz" id="4ReOe_jFzMc" role="urfYT">
+          <node concept="ugh4I" id="4ReOe_jFzMd" role="urfYS">
+            <ref role="ugh4V" node="4ReOe_jFzLV" resolve="fragile" />
+          </node>
+        </node>
+      </node>
+    </node>
+    <node concept="ugh4G" id="4ReOe_jFzMe" role="ugh4y">
+      <property role="TrG5h" value="R2" />
+      <ref role="ugh4T" node="4ReOe_jFzM0" resolve="Heavy" />
+      <node concept="urfYw" id="4ReOe_jFzMf" role="ugh4A">
+        <node concept="urfYw" id="4ReOe_jFzMg" role="urfYA">
+          <node concept="urfYx" id="4ReOe_jFzMh" role="urfYA">
+            <property role="urfYy" value="2G88MBfMABC/GT" />
+            <node concept="ugh4I" id="4ReOe_jFzMi" role="urfY_">
+              <ref role="ugh4V" node="4ReOe_jFzLU" resolve="weight" />
+            </node>
+            <node concept="ugh4x" id="4ReOe_jFzMj" role="urfY$">
+              <property role="ugh4U" value="3bUSPfoG0Kh/INTEGER" />
+              <property role="ugh4X" value="10" />
+            </node>
+          </node>
+          <node concept="urfYx" id="4ReOe_jFzMk" role="urfYT">
+            <node concept="ugh4I" id="4ReOe_jFzMl" role="urfY_">
+              <ref role="ugh4V" node="4ReOe_jFzLW" resolve="destination" />
+            </node>
+            <node concept="ugh4x" id="4ReOe_jFzMm" role="urfY$">
+              <property role="ugh4U" value="14ucbpxAJUW/ENUM" />
+              <ref role="ureBY" node="4ReOe_jFzLX" resolve="LOCAL" />
+            </node>
+          </node>
+        </node>
+        <node concept="urfYz" id="4ReOe_jFzMn" role="urfYT">
+          <node concept="ugh4I" id="4ReOe_jFzMo" role="urfYS">
+            <ref role="ugh4V" node="4ReOe_jFzLV" resolve="fragile" />
+          </node>
+        </node>
+      </node>
+    </node>
+    <node concept="ugh4G" id="4ReOe_jFzMp" role="ugh4y">
+      <property role="TrG5h" value="R3" />
+      <ref role="ugh4T" node="4ReOe_jFzM1" resolve="Express" />
+      <node concept="urfYw" id="4ReOe_jFzMq" role="ugh4A">
+        <node concept="urfYx" id="4ReOe_jFzMr" role="urfYA">
+          <node concept="ugh4I" id="4ReOe_jFzMs" role="urfY_">
+            <ref role="ugh4V" node="4ReOe_jFzLW" resolve="destination" />
+          </node>
+          <node concept="ugh4x" id="4ReOe_jFzMt" role="urfY$">
+            <property role="ugh4U" value="14ucbpxAJUW/ENUM" />
+            <ref role="ureBY" node="4ReOe_jFzLY" resolve="INTERNATIONAL" />
+          </node>
+        </node>
+        <node concept="urfYz" id="4ReOe_jFzMu" role="urfYT">
+          <node concept="ugh4I" id="4ReOe_jFzMv" role="urfYS">
+            <ref role="ugh4V" node="4ReOe_jFzLV" resolve="fragile" />
+          </node>
+        </node>
+      </node>
+    </node>
+    <node concept="ugh4G" id="4ReOe_jFzMw" role="ugh4y">
+      <property role="TrG5h" value="R4" />
+      <ref role="ugh4T" node="4ReOe_jFzM2" resolve="Special" />
+      <node concept="ugh4I" id="4ReOe_jFzMx" role="ugh4A">
+        <ref role="ugh4V" node="4ReOe_jFzLV" resolve="fragile" />
+      </node>
+    </node>
+  </node>
 </model>
 
