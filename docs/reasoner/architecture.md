@@ -1,111 +1,129 @@
-# SortingDSL reasoner core and MPS adapter
+# SortingDSL: núcleo semántico y razonador
 
-## Scope and module layout
+## Alcance y módulos
 
-Increment 4.1 added the semantic snapshot layer and its MPS adapter. Increment 4.2 adds validated assignments, lazy domain enumeration, recursive expression evaluation, and classification of one assignment. Global coverage, consistency, determinism, redundancy, counterexamples, exploration budgets, and incomplete-analysis states remain out of scope until increment 4.3.
+Los incrementos 4.1–4.3 implementan un núcleo Java independiente de MPS, un adaptador MPS separado y un razonador exhaustivo por enumeración finita. El núcleo está en `SortingDSL/solutions/sortingdsl.reasoner`, modelo `sortingdsl.reasoner.core`; el adaptador vive en `SortingDSL/solutions/sortingdsl.reasoner.adapter`, modelo `sortingdsl.reasoner.adapter`. El núcleo no importa MPS ni conserva nodos `SNode`. El adaptador extrae el AST vivo y construye un `SortingSystemSnapshot` inmutable. No se modificaron Structure, Editor, Constraints, Typesystem ni Sandbox.
 
-The MPS project is `SortingDSL/`. The core solution is `SortingDSL/solutions/sortingdsl.reasoner`, with the model `sortingdsl.reasoner.core`. After increment 4.2, it contains 18 root declarations: the original 12 plus six new semantic components. The adapter is `SortingDSL/solutions/sortingdsl.reasoner.adapter`, with model `sortingdsl.reasoner.adapter`. It is a separate solution because it depends on both the SortingDSL language and MPS OpenAPI; keeping it outside the core prevents the core from depending on MPS and avoids a dependency cycle if the language later calls the adapter.
+El núcleo contiene 19 raíces: las 12 originales y siete componentes semánticos incorporados en 4.1–4.3. El adaptador tiene tres clases: `SortingSystemMpsAdapter`, `SortingSystemAdapterChecks` y `SortingSystemReasonerChecks`. El primero valida que haya acceso de lectura al repositorio, extrae dominios, atributos, zonas, reglas, destinos y árboles de expresiones y delega la validación semántica al snapshot. Las dos últimas clases son helpers ejecutables desde MPS Console; no son fixtures ni reemplazan el AST.
 
-The adapter solution depends on `sortingdsl.reasoner` and MPS OpenAPI (plus JDK stubs). It recognizes SortingDSL concept qualified names through MPS runtime metadata rather than importing the language statically. The core depends only on Java/JDK types and has no MPS API dependency. MPS model access is through the repository's read/write model-access mechanism; `SortingSystemMpsAdapter.adapt(SNode)` checks that it is called inside a repository action with read access. It reads live nodes and does not mutate the AST.
+## Componentes del núcleo
 
-## Core declarations
-
-All core Java classes are in package `sortingdsl.reasoner` except `DomainSpec` and `BooleanDomain`, which are in `sortingdsl.reasoner.core`.
-
-| Declaration | Responsibility |
+| Componente | Responsabilidad |
 |---|---|
-| `DomainSpec` | Domain contract, including exact cardinality. |
-| `ClosedIntegerDomain` | Inclusive integer interval and its cardinality. |
-| `BooleanDomain` | Two-valued boolean domain. |
-| `EnumValueSpec` | Immutable named enum value with owner declaration identity. |
-| `EnumDomain` | Immutable enum declaration domain and ordered values. |
-| `AttributeDeclaration` | Immutable attribute identity, name, and domain. |
-| `ZoneSpec` | Immutable zone identity and name. |
-| `ComparisonOperator` | EQ, NE, GT, GE, LT, and LE operators. |
-| `LogicalOperator` | AND and OR operators. |
-| `Expression` | Immutable recursive expression tree: attribute references, integer/boolean/enum literals, comparisons, logic, and negation. |
-| `RuleSpec` | Immutable rule identity, name, boolean condition, and destination zone ID. |
-| `SortingSystemSnapshot` | Immutable system identity, declarations, zones, and rules; validates semantics and computes universe size. |
-| `AssignedValue` | Explicit tagged integer, boolean, or nominal enum value; no implicit conversions. |
-| `Assignment` | Immutable map keyed by persistent attribute IDs; requires a complete domain-valid tuple. |
-| `DomainEnumerator` | Independent `Iterable<Assignment>` cursors over the Cartesian product. |
-| `ExpressionEvaluator` | Pure recursive evaluation with integer-safe comparisons and logical short-circuiting. |
-| `AssignmentClassifier` | Evaluates every rule and returns all matches plus distinct destination IDs. |
-| `ClassificationResult` | Immutable ordered matched rules and first-seen distinct destination IDs. |
+| `DomainSpec`, `ClosedIntegerDomain`, `BooleanDomain`, `EnumDomain`, `EnumValueSpec` | Dominios inmutables y cardinalidad exacta. |
+| `AttributeDeclaration`, `ZoneSpec`, `RuleSpec` | Identidad persistente y declaraciones del sistema. |
+| `Expression`, `ComparisonOperator`, `LogicalOperator` | Árbol tipado de literales, referencias, comparaciones, lógica y negación. |
+| `SortingSystemSnapshot` | Validación, orden de declaraciones y cardinalidad del universo con `BigInteger`. |
+| `AssignedValue`, `Assignment` | Valores etiquetados y tuplas completas, tipadas y dentro del dominio. |
+| `DomainEnumerator` | Iterador perezoso del producto cartesiano; el último atributo varía más rápido. |
+| `ExpressionEvaluator`, `AssignmentClassifier`, `ClassificationResult` | Evaluación pura y clasificación de una asignación; los destinos se deduplican por identidad. |
+| `SortingReasoner` | Exploración global, estados formales, testigos, estadísticas P1, presupuestos y cancelación. |
 
-Collections are copied on construction, exposed as unmodifiable lists, and retain declaration order. IDs are persistent MPS node references (including the model identity), not names. Enum values store both their persistent value ID and their owning enum declaration ID, so same-named values from distinct declarations remain distinct.
+Los IDs de atributos, zonas, reglas y valores enum son IDs persistentes, no nombres. Los enums son nominales: se conserva tanto la identidad de la declaración como la del valor. Sistemas sin reglas son snapshots válidos. Cada asignación tiene un valor por atributo; una clasificación usa el conjunto `F(x)` de destinos distintos, no el número de reglas satisfechas.
 
-`SortingSystemSnapshot` computes universe cardinality by multiplying domain cardinalities with `BigInteger`, including values above `Long.MAX_VALUE`. It permits systems with no rules. Snapshot validation checks required declarations and names, globally unique persistent IDs within a system, unique attribute/zone/rule names within their respective categories, and unique enum value names within each declaration. It also checks internal references, enum ownership/value membership, operator operand types, and boolean rule conditions. An integer comparison literal outside the declared interval remains well typed; range membership is not part of type compatibility. Coverage, conflicts, and determinism are not snapshot validity requirements. An `Assignment` has exactly one `AssignedValue` per snapshot attribute ID. Integer values must lie inside the closed domain, booleans must use the boolean tag, and enum values must match both the declaration ID and a declared value ID. Enum display names and Java object identity do not establish membership.
+## Semántica formal implementada
 
-## Assignment enumeration, evaluation, and classification
+Sea `U` el producto cartesiano de los dominios declarados; `N = |U|` se calcula exactamente con `BigInteger`. Para cada regla `rᵢ = (φᵢ,zᵢ)`, sea `M(x) = {i | φᵢ(x)}` y `F(x) = {zᵢ | i ∈ M(x)}`. `F(x)` es un conjunto: varias reglas satisfechas hacia la misma zona aportan una sola zona.
 
-`DomainEnumerator` implements `Iterable<Assignment>`. Each iterator owns only one cursor: one long slot per integer attribute, one boolean slot per boolean attribute, and one enum index per enum attribute. It emits a fresh immutable `Assignment` and advances from the last declared attribute toward the first, so the last attribute varies fastest. Integer cursors increment only while the current value is below the inclusive maximum; this avoids adding one to `Long.MAX_VALUE`. Booleans visit `false` then `true`, and enum indices follow declaration order. The enumerator never builds integer-domain lists, computes a `long`/`int` product bound, or stores prior assignments. Cursor memory is O(k); each emitted assignment itself occupies O(k). Cursor advancement is O(k) worst case. Including fresh assignment construction and validation, total time is O(N·(k + E)), where E is the sum of enum-domain sizes, because enum membership is checked by stable IDs; N is the product cardinality and k is the attribute count.
+El análisis cuenta la partición:
 
-`ExpressionEvaluator.evaluate(snapshot, expression, assignment)` recursively evaluates every expression kind to an explicit `AssignedValue`. Comparisons use direct primitive relations (`<`, `<=`, `>`, `>=`) rather than subtraction. Enum equality compares declaration and value IDs. Typed comparisons with integer literals outside an attribute's domain remain evaluable. AND and OR short-circuit. Evaluation is pure with respect to the snapshot and assignment.
+- `U₀ = {x ∈ U : |F(x)| = 0}`: sin clasificación.
+- `U₁ = {x ∈ U : |F(x)| = 1}`: clasificación única.
+- `Uₘ = {x ∈ U : |F(x)| > 1}`: conflicto entre destinos.
 
-`AssignmentClassifier.classify` traverses every rule in declaration order, retaining each satisfied `RuleSpec`. It forms destination IDs in a `LinkedHashSet`, so repeated targets are deduplicated while distinct targets remain in first-seen order. Both lists in `ClassificationResult` are defensive, unmodifiable copies. Empty rule matches and empty destinations are valid individual results. This API does not infer global coverage, consistency, or determinism.
+Por tanto, `exploradas = |U₀| + |U₁| + |Uₘ|` y `cubiertas = |U₁| + |Uₘ|`. Se comprueban en el harness. Las propiedades son:
 
-The 35 cases in `ReasonerIncrement42Harness` construct Java snapshots directly and execute against compiled MPS output. It includes a TestSystem-equivalent fixture with its two boolean rules. Its DistributionCenter-equivalent fixture encodes R1 (`weight <= 10 AND destination = LOCAL AND NOT fragile` → Standard), R2 (`weight > 10 AND destination = LOCAL AND NOT fragile` → Heavy), R3 (`destination = INTERNATIONAL AND NOT fragile` → Express), and R4 (`fragile` → Special). Those rule shapes, destinations, attribute domains, and enum values were cross-checked against the live `DistributionCenter` AST through MPS MCP. The five expected cases pass on the direct Java fixture. The fixture is not an execution on an AST-extracted snapshot; no new live-console classifier run was retained in this increment.
+| Propiedad | Definición | Contraejemplo |
+|---|---|---|
+| Cobertura | `∀x ∈ U: |F(x)| ≥ 1` | `F(x) = ∅` |
+| Consistencia | `∀x ∈ U: |F(x)| ≤ 1` | Dos o más zonas distintas en `F(x)`. |
+| Determinismo total | `∀x ∈ U: |F(x)| = 1` | Cualquier `x` sin cobertura o con conflicto. |
 
-## MPS extraction semantics
+Cada propiedad informa `PROVEN`, `REFUTED` o `UNKNOWN`. Un testigo encontrado refuta de inmediato su propiedad aunque la búsqueda sea parcial. Solo `COMPLETE` sin testigos prueba una propiedad universal; una exploración parcial sin testigo deja el estado `UNKNOWN`. Determinismo total queda refutado si falta cobertura o hay conflicto.
 
-`SortingSystemMpsAdapter` reads declared properties and containment/reference links from actual MPS concepts. It extracts integer intervals, enum declarations and values, zones, rules, destination references, and the complete recursive expression tree. References are translated into persistent IDs; the returned snapshot contains only core values and no `SNode` objects.
+## Exploración, presupuesto y terminación
 
-For a `Literal`, the adapter reads only the active field selected by `LiteralKind`. An omitted `kind` resolves through the MPS enumeration's default, `BOOLEAN`; a missing active boolean property follows the DSL's default value. Inactive fields do not affect semantic extraction. MPS structural checking can still report a broken stored reference in an inactive field, such as `enumValue`, because its reference diagnostics validate persisted links independently of semantic field selection. This does not mean the adapter interpreted that inactive field.
+`SortingReasoner.analyze(snapshot, options)` construye un iterador nuevo de `DomainEnumerator` y consume cada asignación a lo sumo una vez. Para cada tupla llama al `AssignmentClassifier` existente, agrega las propiedades y estadísticas y conserva solo las listas de testigos acotadas. No materializa `U` ni retiene todas las asignaciones. El orden deriva del orden de declaraciones y dominios; los primeros testigos son estables entre ejecuciones.
 
-## Verification results
+`Options` acepta un presupuesto de asignaciones `BigInteger`, un límite de testigos por tipo, activación de la matriz de pares, un `BooleanSupplier` de cancelación y un plazo explícito con unidad `TimeUnit`. El motor revisa cancelación, plazo y presupuesto antes de obtener cada tupla. Los motivos son `COMPLETE`, `ASSIGNMENT_BUDGET`, `CANCELLED` y `TIME_LIMIT`.
 
-The core Java harnesses contain 21 domain tests and 31 snapshot tests (52 total). They cover cardinalities, operators, recursive expressions, ID references, collection immutability, no-rule systems, invalid references/types/nominal enum identity, out-of-domain integer literals, and values larger than `Long.MAX_VALUE`.
+- Presupuesto cero: no se explora ninguna tupla; el resultado es parcial salvo que el iterador ya esté vacío. Las propiedades sin refutación quedan `UNKNOWN`.
+- Presupuesto negativo: se rechaza al crear `Options` con `IllegalArgumentException`.
+- Presupuesto menor que `N`: se exploran exactamente ese número de asignaciones; una refutación ya hallada se conserva, y la ausencia de testigos no prueba propiedades.
+- Presupuesto igual o superior a `N`: la iteración termina normalmente y el resultado es `COMPLETE`. El motor no usa `int` ni `long` para cardinalidad o presupuesto.
+- `Options.exhaustive(snapshot)`: fija el presupuesto en la cardinalidad exacta del snapshot, incluso si supera `Long.MAX_VALUE`.
+- Límite de testigos cero: no almacena testigos, pero mantiene los contadores y estados. Un límite positivo guarda solo los primeros testigos en orden de enumeración.
+- Límite temporal cero: deshabilita el plazo. Uno positivo requiere una unidad explícita. Cancelación y plazo producen estados incompletos distintos; la evaluación no los convierte en éxito.
 
-The adapter's MPS checks were executed in the live MPS Console against the real AST, not snapshots or MCP JSON dumps. `SortingSystemAdapterChecks.verifyAll(SNode)` checked the four original valid roots and the three intentionally invalid roots. Observed valid counts/cardinalities were:
+Los porcentajes de cobertura y clasificación única son razones calculadas con `BigDecimal` y convertidas al final a `double`. En análisis completo su denominador es `N`; en análisis parcial es la cantidad de asignaciones exploradas y las estadísticas se identifican como parciales. Con denominador cero el porcentaje es 0. Los contadores y denominadores permanecen exactos; no se reportan tasas de muestra como tasas del universo.
 
-| Root | Attributes | Zones | Rules | Universe |
-|---|---:|---:|---:|---:|
-| `TestSystem` | 1 | 2 | 2 | 2 |
-| `AttributeDemo` | 4 | 4 | 0 | 360 |
-| `ExpressionDemo` | 4 | 4 | 4 | 360 |
-| `DistributionCenter` | 3 | 4 | 4 | 120 |
+## Estadísticas P1
 
-The MPS helper compared expression tree signatures and AST IDs for declarations, enum values, references, and rule destinations. It checked that the default boolean literal is extracted as `true`. `InvalidDeclarations`, `InvalidReferences`, and `InvalidExpressions` were rejected with diagnostic messages that identify the system and failure. Snapshot independence was checked by copying `TestSystem` with MPS `COPY_NODE`, capturing a snapshot of the copy in the Console, changing the copied attribute name, and confirming the snapshot retained its original value. The copy was removed; the demo model again contained only the four original roots.
+Se contrastaron las definiciones de `SortingDSL.md` (secciones 7.2–7.4 y algoritmo de 8.3) antes de implementarlas.
 
-These Java harnesses are core regression tests, not a replacement for native MPS tests required by Hito 3. Adapter verification is an MPS Console execution against actual model nodes; it is also not an MPS `@tests` suite.
+- **Por regla:** `ruleMatchCounts[r]` cuenta las asignaciones exploradas que satisfacen la condición. Se permiten solapamientos entre reglas.
+- **Por zona alcanzable:** `zoneReachCounts[z]` cuenta asignaciones cuyo conjunto `F(x)` contiene la zona. Una asignación conflictiva contribuye a varias zonas.
+- **Por zona exclusiva:** `zoneExclusiveCounts[z]` cuenta asignaciones con `F(x) = {z}`. No se confunde con alcance.
+- **Satisfacibilidad:** existe una asignación que activa la regla. Un testigo positivo prueba `PROVEN` incluso en una muestra; cero activaciones solo da `REFUTED` tras completar el universo y `UNKNOWN` si fue parcial.
+- **Redundancia individual:** eliminar una regla `r` preserva `F(x)` para toda entrada del sistema original. Para cada asignación, la regla no es redundante si es la única regla satisfecha que aporta su destino. El razonador marca esa evidencia durante la única exploración, sin volver a enumerar por regla. Una evidencia única refuta redundancia aun en exploración parcial; la ausencia de esa evidencia solo prueba redundancia al completar el universo.
+- **Insatisfacible frente a redundante:** son resultados separados. Una regla insatisfacible tiene satisfacibilidad `REFUTED` en análisis completo y, por la definición de la especificación, también redundancia `PROVEN`; así se distingue de una regla satisfacible redundante. En análisis parcial sin activaciones, ambas conclusiones permanecen `UNKNOWN` salvo que ya exista evidencia positiva suficiente.
+- **Solapamiento:** `overlapPairCounts` tiene una entrada para cada par no ordenado de identidades de reglas distintas, incluidos ceros. Cuenta asignaciones donde ambas reglas se activan, sin importar si comparten destino.
+- **Conflicto por par:** `conflictPairCounts` cuenta solo asignaciones donde ambas reglas se activan y apuntan a destinos distintos; incluye testigo por par. La identidad se preserva mediante `RulePair` con IDs estables. No se cuenta la diagonal. Los conteos de pares pueden sumar más que la cantidad de paquetes conflictivos, porque un paquete puede involucrar varios pares.
 
-For final verification, MAKE succeeded independently for the core and adapter and for the whole project (`runtimeReady=true`, no pending migrations). The `sortingdsl` language checker covered 52 roots across its models with zero errors or warnings; core covered 18 roots with zero/zero; adapter covered its 2 roots with zero/zero; the valid demo model covered 4 roots with zero/zero. The invalid model retained its expected errors: 5 on `InvalidDeclarations`, 4 on `InvalidReferences`, and 4 on `InvalidExpressions`, all with zero warnings.
+La matriz de solapamiento se puede desactivar mediante opciones; por omisión está habilitada. Los resultados y mapas son copias inmutables. En parcial, todos los contadores son de la muestra explorada, y las propiedades P1 respetan las mismas reglas de evidencia que P0.
 
-## Reproducible core tests
+## Complejidad y espacio
 
-From any working directory, run:
+Sean `N` la cardinalidad del universo, `k` el número de atributos, `L` el total de nodos en los árboles de condición de todas las reglas, `r` el número de reglas, `z` el número de zonas, `B` el límite de testigos por tipo y `q` el número de pares de reglas con conflictos observados.
+
+El iterador usa `O(k)` memoria de cursor; materializar y validar una asignación cuesta `O(k)` más las comprobaciones de pertenencia de enums. Evaluar todas las reglas cuesta `O(L+r)` por tupla, según el acceso por IDs y el recorrido de árboles. El agregado de contribución única por destino y la matriz de pares pueden recorrer pares de reglas en el peor caso `O(r²)` por tupla. Así, el límite temporal real es `O(N·(k + L + r²))` con la matriz P1 habilitada; los límites inferiores dependen de reglas y zonas activas. Sin matriz, el recorrido de pares de conflicto desaparece, pero el cálculo de contribuciones de redundancia sigue teniendo un peor caso cuadrático. El producto `N` puede crecer exponencialmente con el número de atributos y cardinalidades.
+
+El espacio adicional por encima del snapshot es `O(k + r + z + r² + B·(k+r) + q·k)`: cursor/asignación actual, contadores y acumuladores, pares de la matriz, testigos globales acotados y un testigo por par conflictivo observado. No se guarda `U` ni cada asignación. El snapshot y los árboles de expresiones ocupan espacio proporcional a sus declaraciones y nodos `L`; esa memoria de entrada no depende del recorrido.
+
+## Resultados efectivos de los AST originales
+
+`SortingSystemReasonerChecks.verifyAll` ejecuta el recorrido real `SNode → SortingSystemMpsAdapter → SortingSystemSnapshot → DomainEnumerator → AssignmentClassifier → SortingReasoner`. No usa JSON de MCP ni fixtures Java como sustituto. La comprobación independiente incluida en el helper contrasta `ExpressionDemo` contra un enumerador y evaluador recursivo de referencia, y valida totales, activaciones, zonas, estados y primeros testigos.
+
+| AST | N / exploradas | Sin clasificar | Única | Conflictos | Cobertura / consistencia / total | Estadísticas observadas |
+|---|---:|---:|---:|---:|---|---|
+| `DistributionCenter` | 120 / 120 | 0 | 120 | 0 | PROVEN / PROVEN / PROVEN | R1–R4: 10, 20, 30, 60; zonas Standard/Heavy/Express/Special: alcance y exclusivo 10/20/30/60; pares de solapamiento 0. |
+| `TestSystem` | 2 / 2 | 0 | 1 | 1 | PROVEN / REFUTED / REFUTED | R1=1, R2=2; conflicto con `fragile=true`, destinos Special y Standard. |
+| `AttributeDemo` | 360 / 360 | 360 | 0 | 0 | REFUTED / PROVEN / REFUTED | Sin reglas; primera falta de cobertura `{weight=1, fragile=false, destination=LOCAL, priority=LOW}`. |
+| `ExpressionDemo` | 360 / 360 | 0 | 64 | 296 | PROVEN / REFUTED / REFUTED | R1–R4: 60/120/348/244; zonas Standard/Heavy/Express/Special alcanzables 60/120/348/244 y exclusivas 0/0/58/6. |
+
+En `TestSystem`, el único paquete conflictivo también satisface ambas reglas, que apuntan a distintas zonas. En `ExpressionDemo`, el primer conflicto es `{weight=1, fragile=false, destination=LOCAL, priority=LOW}` con Standard y Express por R1/R3. Los pares conflictivos observados son R1/R3=60, R1/R4=40, R3/R4=232, R2/R3=114 y R2/R4=82. Los solapamientos incluyen además R1/R2=0; los restantes coinciden con esos conteos de conflicto. Todas las reglas de los tres sistemas con reglas son satisfacibles; en estos AST ninguna es individualmente redundante.
+
+Los modelos inválidos `InvalidDeclarations`, `InvalidReferences` e `InvalidExpressions` fueron rechazados por `SortingSystemMpsAdapter.adapt` antes de invocar el razonador. El checker de MPS registra respectivamente 5, 4 y 4 errores esperados; cero advertencias. Los cuatro AST válidos tienen cero errores y cero advertencias.
+
+## Pruebas reproducibles
+
+Desde la raíz del repositorio:
 
 ```bash
 ./tests/reasoner/run.sh
 ```
 
-The script resolves the repository root relative to itself (including paths with spaces), checks the generated core classes, compiles all three committed harnesses with `javac --release 21` into a temporary directory, runs each harness, propagates failures, and removes temporary class files. Run Make on `sortingdsl.reasoner` in MPS first if the class check reports that the module has not been compiled. Generated classes remain under `classes_gen` and are not source-controlled.
+El script compila con `javac --release 21` contra `SortingDSL/solutions/sortingdsl.reasoner/classes_gen`, escribe las clases de prueba en un directorio temporal y ejecuta los cuatro harnesses: 21 pruebas de dominios, 31 de snapshots, 35 de enumeración/evaluación/clasificación y 37 de 4.3 (124 en total). El harness 4.3 incluye referencia independiente para `ExpressionDemo`, presupuestos debajo/igual/encima de `N`, cero y negativos, cardinalidades mayores que `Long.MAX_VALUE`, cancelación y plazo, estados parciales, contadores, matrices, redundancia, testigos, inmutabilidad y repetibilidad. Comprueba además los invariantes `exploradas = sinClasificar + única + conflictos` y `cubiertas = única + conflictos`.
 
-The first two harnesses preserve the 4.1 regression cases. `ReasonerIncrement42Harness.java` adds 35 checks and is compiled against the classes under `classes_gen`; no generated Java source is compiled as a substitute for the MPS output.
+### Verificación integral en MPS Console
 
-## Reproducing the MPS adapter checks
-
-Open `SortingDSL/` in MPS with the Console plugin and the adapter module built. In the MPS Console, execute:
+Abra `SortingDSL/` en MPS, haga Make del módulo `sortingdsl.reasoner.adapter` y del núcleo, y abra la MPS Console. Ejecute:
 
 ```text
-#instances(SortingSystem).select({it => SortingSystemAdapterChecks.verifyAll(it/); })
+#instances(SortingSystem).select({it => SortingSystemReasonerChecks.verifyAll(it/); })
 ```
 
-This traverses `SortingSystem` instances in the project, checks the four valid examples and rejects the three invalid fixtures. The helper inspects the live `SNode`s and compares extracted values to the corresponding AST features. JSON output from MCP is useful for inspecting these models but is not used as the extractor input.
+El comando inspecciona todos los nodos `SortingSystem` del proyecto; adapta y analiza los cuatro válidos y comprueba el rechazo previo al análisis para los tres inválidos. `SortingSystemReasonerChecks` está en el modelo del adaptador. No requiere crear copias, raíces Sandbox temporales ni editar modelos de demostración. La última ejecución real devolvió los totales de la tabla anterior y las tres líneas `rejected before reasoning`.
 
-For the immutability check, use MPS `COPY_NODE` on the original `TestSystem` root, rename the copy to `SnapshotMutationFixture`, then run a Console query filtered to that name calling `SortingSystemAdapterChecks.captureSnapshot(it/)`. Change the copied root's first `attributes` child's `name` property to `changedAttribute` with MPS node/property mutation. Run the same filtered query calling `SortingSystemAdapterChecks.assertSnapshotUnchanged(it/)`; it must pass. Delete the copied root with MPS `DELETE` and confirm the demo model has four roots. Never perform this mutation on the original examples.
+## Verificación MPS registrada
 
-## Technical procedures used
+Con MPS 2026.2 build `262.11879.701`: checker del núcleo (19 raíces), adaptador (3 raíces), lenguaje (52 raíces) y Sandbox válido (4 raíces), todos con cero errores y advertencias. Sandbox inválido conserva los errores previstos (5/4/4, cero advertencias). Se ejecutaron Make de núcleo, adaptador y proyecto completo con `rebuild=true`; los tres terminaron con `Make successful`, `runtimeReady=true`, y el Make completo reportó cero migraciones pendientes. Se volvió a ejecutar `./tests/reasoner/run.sh` después del Make completo; los 124 casos pasaron. `git diff --check` quedó limpio.
 
-- Complete Java declarations were inserted into MPS with `mps_mcp_parse_java_and_insert`, `featureKind=CLASS`, and `insert.mode=root`; `postProcess.importUsedLanguages=true` and `postProcess.resolveReferences=true` were enabled. Method-level corrections used parser replacement and MPS reference repair. No model XML or generated code was edited.
-- MCP node dumps larger than its inline limit were emitted to temporary `mps-node-*.json` files in the system temporary directory. Their contents were read with Python from the terminal; MCP read APIs were not used to read those temp files.
-- Java regression tests compiled against the actual `SortingDSL/solutions/sortingdsl.reasoner/classes_gen` output, not hand-written substitutes for the generated core classes.
-- Harness compilation used `javac --release 21`; test bytecode was written to a temporary directory and removed after execution.
+## Límites
 
-## Limitations
-
-- The MPS adapter checks are repeatable through the live MPS Console but are not packaged as a native `@tests` model or headless CI runner.
-- This increment does not run global analysis or add the 4.3 exploration budget, cancellation, or incomplete-result state.
-- The 4.2 functional harness uses snapshots constructed directly in Java. Its expected DistributionCenter rules were checked against the live MPS AST, but those checks do not substitute for running the classifier on an AST-extracted live snapshot.
-- Native MPS structural diagnostics may report a broken inactive literal reference even though semantic extraction ignores that field.
+- La verificación del adaptador y el razonador integrados es reproducible en MPS Console, pero todavía no es una suite `@tests` ejecutable sin IDE ni un job headless de CI.
+- El núcleo no incorpora interfaz gráfica, acciones del editor, JSON, SAT/SMT, equivalencia lógica general ni generación Java. No se implementaron funcionalidades P2.
+- La cancelación y el plazo se comprueban entre asignaciones; una sola evaluación de una expresión grande no se interrumpe a mitad de árbol.
+- La exploración es exhaustiva si tiene presupuesto suficiente, pero el producto de dominios puede ser enorme. No se ejecutó benchmark de rendimiento; la complejidad indicada es análisis asintótico del código actual, no una garantía de tiempo.
+- Las advertencias `info` del checker sobre tipos string recomendados no son errores ni advertencias MPS; se conservan como información.
+- Las referencias rotas almacenadas en un campo de literal inactivo pueden generar diagnóstico estructural de MPS aunque el adaptador interprete solo el campo seleccionado por `LiteralKind`.

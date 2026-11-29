@@ -1,6 +1,6 @@
 # SortingDSL
 
-Proyecto académico para construir en JetBrains MPS un lenguaje de clasificación logística y, en el siguiente sprint, un razonador formal. La especificación funcional y formal se mantiene en [SortingDSL.md](SortingDSL.md).
+Proyecto académico para construir en JetBrains MPS un lenguaje de clasificación logística y un razonador formal. La especificación funcional y formal se mantiene en [SortingDSL.md](SortingDSL.md).
 
 ## Estado de los sprints
 
@@ -9,9 +9,10 @@ Proyecto académico para construir en JetBrains MPS un lenguaje de clasificació
 - **Sprint 2 — Structure + Editor:** metamodelo de 14 conceptos del dominio, editor proyectivo y cuatro raíces válidas en `sortingdsl.sandbox.demo`.
 - **Sprint 3 — Constraints + Typesystem:** validaciones declarativas, scoping contextual e inferencia estática implementados. El incremento 3.4 cierra el Sandbox y audita el Hito 2. MAKE de `sortingdsl` y MAKE de todo el proyecto tuvieron éxito en MPS 2026.2 build `262.11879.701`.
 - **Incremento 4.1 — núcleo semántico y adaptador:** núcleo inmutable y sin dependencias MPS; adaptador separado extrae snapshots desde el AST.
-- **Incremento 4.2 — enumeración y clasificación individual:** asignaciones validadas, enumerador perezoso, evaluador recursivo y clasificador individual implementados en el núcleo. Las 52 regresiones y 35 pruebas nuevas pasan contra clases compiladas por MPS. No incluye análisis global de cobertura, consistencia, determinismo, redundancia ni contraejemplos (incremento 4.3).
+- **Incremento 4.2 — enumeración y clasificación individual:** asignaciones validadas, enumerador perezoso, evaluador recursivo y clasificador individual implementados en el núcleo.
+- **Incremento 4.3 — análisis formal y estadísticas:** `SortingReasoner` explora una sola vez el universo, aplica presupuestos `BigInteger`, conserva contadores exactos y un número acotado de testigos, distingue resultados `PROVEN`/`REFUTED`/`UNKNOWN`, y recopila estadísticas de reglas, zonas, redundancia individual, solapamientos y conflictos por pares. El adaptador contiene comprobaciones ejecutables contra los cuatro AST válidos y los tres inválidos originales.
 
-La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Los resultados matemáticos descritos en la especificación son oráculos esperados, no salidas observadas del razonador.
+La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Las cifras efectivas de los cuatro AST están documentadas en [arquitectura del razonador](docs/reasoner/architecture.md).
 
 ## Semántica estática
 
@@ -52,14 +53,15 @@ Para ejecutar las regresiones del núcleo desde la raíz del repositorio (despu�
 ./tests/reasoner/run.sh
 ```
 
-El script compila con `javac --release 21` en un directorio temporal y ejecuta 21 pruebas de dominios, 31 de snapshots y 35 del incremento 4.2 (asignaciones, enumeración, evaluación, clasificación y fixtures logísticos). Los checks del adaptador requieren MPS abierto y se ejecutan sobre nodos reales mediante el procedimiento del Console descrito en [arquitectura del razonador](docs/reasoner/architecture.md); los harness Java no sustituyen pruebas nativas de MPS.
+El script compila con `javac --release 21` en un directorio temporal y ejecuta 21 pruebas de dominios, 31 de snapshots, 35 del incremento 4.2 y 37 del incremento 4.3. Los harness usan las clases compiladas desde modelos MPS. La prueba integral sobre AST reales requiere MPS abierto y se repite mediante `SortingSystemReasonerChecks` en Console; los pasos están en [arquitectura del razonador](docs/reasoner/architecture.md).
 
 ## Limitaciones conocidas
 
 - MPS informa como error las referencias enum rotas incluso en el campo inactivo de un literal; `LiteralKind` solo gobierna el tipo inferido. No se suprimen estos diagnósticos.
 - La interacción visual de filas, completion y alineación necesita una comprobación manual en el IDE. Las verificaciones de este incremento fueron por MCP; la inspección estática confirma que la proyección editable existente sigue en el modelo.
 - El editor usa `de.itemis.mps.editor.celllayout` y conserva celdas horizontales/verticales y `GridLayoutFlattenStyle`; esto verifica la dependencia y la estructura proyectiva mediante MCP, no una interacción visual. Los conceptos candidatos `CellModel_Table`/`QueryFunction_TableModel` aparecen en el registro de MPS, pero no tienen instancias en `sortingdsl.editor`, y MCP marca el runtime de `jetbrains.mps.lang.editor.table` como desactualizado.
-- El incremento 4.2 clasifica asignaciones individuales y enumera el universo perezosamente. El análisis global de propiedades, presupuesto de exploración, estado incompleto, generación y serialización siguen pendientes para incrementos posteriores. No se demostró clonación limpia en otro equipo.
+- El razonador no ofrece interfaz gráfica, acción de editor, serialización JSON, SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
+- La integración de MPS se ejecuta desde Console; todavía no está empaquetada como una suite `@tests` automatizable sin IDE. No se demostró clonación limpia en otro equipo.
 - El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
 
 Consulta [docs/typesystem-sprint-3.md](docs/typesystem-sprint-3.md) para la evidencia del Typesystem y [docs/hito2/validacion.md](docs/hito2/validacion.md) para la matriz de requisitos, los resultados de MCP y las limitaciones.
