@@ -8,7 +8,7 @@ Proyecto académico para construir en JetBrains MPS un lenguaje de clasificació
 - **Sprint 1 — diseño formal:** propuesta del Hito 1 y especificación del lenguaje y del razonador documentadas.
 - **Sprint 2 — Structure + Editor:** metamodelo de 14 conceptos del dominio, editor proyectivo y cuatro raíces válidas en `sortingdsl.sandbox.demo`.
 - **Sprint 3 — Constraints + Typesystem:** validaciones declarativas, scoping contextual e inferencia estática implementados. El incremento 3.4 cierra el Sandbox y audita el Hito 2. MAKE de `sortingdsl` y MAKE de todo el proyecto tuvieron éxito en MPS 2026.2 build `262.11879.701`.
-- **Sprint 4 — razonador formal:** siguiente trabajo; aún no implementado. No hay análisis ejecutado de cobertura, consistencia o determinismo.
+- **Incremento 4.1 — núcleo semántico y adaptador:** implementados los bloques A–D. El núcleo inmutable y sin dependencias MPS conserva dominios, expresiones, reglas y snapshots; el adaptador MPS está en una solución separada y extrae los cuatro ejemplos originales. Las 52 pruebas Java del núcleo pasan. No hay enumeración de asignaciones, evaluación de expresiones ni análisis ejecutado de cobertura, consistencia o determinismo.
 
 La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Los resultados matemáticos descritos en la especificación son oráculos esperados, no salidas observadas del razonador.
 
@@ -45,12 +45,20 @@ Requisitos comprobados para este checkout: JetBrains MPS 2026.2 build `262.11879
 
 La biblioteca vendorizada se encuentra en `SortingDSL/lib/mps-extensions`, enlazada con `$PROJECT_DIR$/lib/mps-extensions`; contiene Cell Layout y Hacks de MPS Extensions `2026.1.27018.609296e` bajo Apache 2.0. Las dependencias de la biblioteca son módulos de MPS y el JDK, por lo que la ruta es relativa al proyecto. La compatibilidad de este subconjunto con MPS 2026.2 es experimental, no una garantía oficial; la distribución completa de MPS Extensions no se incluye.
 
+Para ejecutar las regresiones del núcleo desde la raíz del repositorio (después de Make de `sortingdsl.reasoner` en MPS):
+
+```bash
+./tests/reasoner/run.sh
+```
+
+El script compila con Java 21 en un directorio temporal y ejecuta 21 pruebas de dominios y 31 de snapshots. Los checks del adaptador requieren MPS abierto y se ejecutan sobre nodos reales mediante el procedimiento del Console descrito en [arquitectura del razonador](docs/reasoner/architecture.md); los harness Java no sustituyen pruebas nativas de MPS.
+
 ## Limitaciones conocidas
 
 - MPS informa como error las referencias enum rotas incluso en el campo inactivo de un literal; `LiteralKind` solo gobierna el tipo inferido. No se suprimen estos diagnósticos.
 - La interacción visual de filas, completion y alineación necesita una comprobación manual en el IDE. Las verificaciones de este incremento fueron por MCP; la inspección estática confirma que la proyección editable existente sigue en el modelo.
 - El editor usa `de.itemis.mps.editor.celllayout` y conserva celdas horizontales/verticales y `GridLayoutFlattenStyle`; esto verifica la dependencia y la estructura proyectiva mediante MCP, no una interacción visual. Los conceptos candidatos `CellModel_Table`/`QueryFunction_TableModel` aparecen en el registro de MPS, pero no tienen instancias en `sortingdsl.editor`, y MCP marca el runtime de `jetbrains.mps.lang.editor.table` como desactualizado.
-- No hay razónador, generador ni suite automatizada del DSL; no se demostró clonación limpia en otro equipo.
+- El núcleo semántico y el adaptador de snapshots del incremento 4.1 están implementados; todavía no hay enumeración de asignaciones, evaluación de expresiones, generador ni suite automatizada del DSL. No se demostró clonación limpia en otro equipo.
 - El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
 
 Consulta [docs/typesystem-sprint-3.md](docs/typesystem-sprint-3.md) para la evidencia del Typesystem y [docs/hito2/validacion.md](docs/hito2/validacion.md) para la matriz de requisitos, los resultados de MCP y las limitaciones.
