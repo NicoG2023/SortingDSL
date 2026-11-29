@@ -24,6 +24,14 @@
       <concept id="5606648286670733767" name="sortingdsl.structure.AttributeReference" flags="ng" index="ugh4I">
         <reference id="5606648286670733778" name="attribute" index="ugh4V" />
       </concept>
+      <concept id="5606648286671789619" name="sortingdsl.structure.EnumAttribute" flags="ng" index="ukgVq">
+        <child id="5606648286671789623" name="values" index="ukgVu" />
+      </concept>
+      <concept id="5606648286671789618" name="sortingdsl.structure.IntegerAttribute" flags="ng" index="ukgVr">
+        <property id="5606648286671789621" name="min" index="ukgVs" />
+        <property id="5606648286671789622" name="max" index="ukgVv" />
+      </concept>
+      <concept id="5606648286671789620" name="sortingdsl.structure.EnumValue" flags="ng" index="ukgVt" />
     </language>
     <language id="ceab5195-25ea-4f22-9b92-103b95ca8c0c" name="jetbrains.mps.lang.core">
       <concept id="1169194658468" name="jetbrains.mps.lang.core.structure.INamedConcept" flags="ngI" index="TrEIO">
@@ -55,6 +63,50 @@
       <node concept="ugh4x" id="4ReOe_j$7Aq" role="ugh4A">
         <property role="ugh4W" value="true" />
       </node>
+    </node>
+  </node>
+  <node concept="ugh4C" id="4ReOe_jBYj4">
+    <property role="TrG5h" value="AttributeDemo" />
+    <node concept="ukgVr" id="4ReOe_jBYj5" role="ugh4w">
+      <property role="TrG5h" value="weight" />
+      <property role="ukgVs" value="1" />
+      <property role="ukgVv" value="30" />
+    </node>
+    <node concept="ugh4E" id="4ReOe_jBYj6" role="ugh4w">
+      <property role="TrG5h" value="fragile" />
+    </node>
+    <node concept="ukgVq" id="4ReOe_jBYj7" role="ugh4w">
+      <property role="TrG5h" value="destination" />
+      <node concept="ukgVt" id="4ReOe_jBYj8" role="ukgVu">
+        <property role="TrG5h" value="LOCAL" />
+      </node>
+      <node concept="ukgVt" id="4ReOe_jBYj9" role="ukgVu">
+        <property role="TrG5h" value="INTERNATIONAL" />
+      </node>
+    </node>
+    <node concept="ukgVq" id="4ReOe_jBYja" role="ugh4w">
+      <property role="TrG5h" value="priority" />
+      <node concept="ukgVt" id="4ReOe_jBYjb" role="ukgVu">
+        <property role="TrG5h" value="LOW" />
+      </node>
+      <node concept="ukgVt" id="4ReOe_jBYjc" role="ukgVu">
+        <property role="TrG5h" value="MEDIUM" />
+      </node>
+      <node concept="ukgVt" id="4ReOe_jBYjd" role="ukgVu">
+        <property role="TrG5h" value="HIGH" />
+      </node>
+    </node>
+    <node concept="ugh4H" id="4ReOe_jBYje" role="ugh4z">
+      <property role="TrG5h" value="Standard" />
+    </node>
+    <node concept="ugh4H" id="4ReOe_jBYjf" role="ugh4z">
+      <property role="TrG5h" value="Heavy" />
+    </node>
+    <node concept="ugh4H" id="4ReOe_jBYjg" role="ugh4z">
+      <property role="TrG5h" value="Express" />
+    </node>
+    <node concept="ugh4H" id="4ReOe_jBYjh" role="ugh4z">
+      <property role="TrG5h" value="Special" />
     </node>
   </node>
 </model>

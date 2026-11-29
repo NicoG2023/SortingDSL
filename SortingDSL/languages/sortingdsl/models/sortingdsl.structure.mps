@@ -191,5 +191,43 @@
       <ref role="AX2Wp" to="tpck:fKAQMTB" resolve="boolean" />
     </node>
   </node>
+  <node concept="1TIwiD" id="4ReOe_jBXSM">
+    <property role="EcuMT" value="5606648286671789618" />
+    <property role="TrG5h" value="IntegerAttribute" />
+    <property role="R4oN_" value="An integer-valued sorting attribute." />
+    <ref role="1TJDcQ" node="4ReOe_jzW72" resolve="Attribute" />
+    <node concept="1TJgyi" id="4ReOe_jBXSP" role="1TKVEl">
+      <property role="IQ2nx" value="5606648286671789621" />
+      <property role="TrG5h" value="min" />
+      <ref role="AX2Wp" to="tpck:fKAQMTA" resolve="integer" />
+    </node>
+    <node concept="1TJgyi" id="4ReOe_jBXSQ" role="1TKVEl">
+      <property role="IQ2nx" value="5606648286671789622" />
+      <property role="TrG5h" value="max" />
+      <ref role="AX2Wp" to="tpck:fKAQMTA" resolve="integer" />
+    </node>
+  </node>
+  <node concept="1TIwiD" id="4ReOe_jBXSN">
+    <property role="EcuMT" value="5606648286671789619" />
+    <property role="TrG5h" value="EnumAttribute" />
+    <property role="R4oN_" value="An attribute with model-defined enumerated values." />
+    <ref role="1TJDcQ" node="4ReOe_jzW72" resolve="Attribute" />
+    <node concept="1TJgyj" id="4ReOe_jBXSR" role="1TKVEi">
+      <property role="IQ2ns" value="5606648286671789623" />
+      <property role="20kJfa" value="values" />
+      <property role="20lmBu" value="fLJjDmT/aggregation" />
+      <property role="20lbJX" value="fLJekj6/_1__n" />
+      <ref role="20lvS9" node="4ReOe_jBXSO" resolve="EnumValue" />
+    </node>
+  </node>
+  <node concept="1TIwiD" id="4ReOe_jBXSO">
+    <property role="EcuMT" value="5606648286671789620" />
+    <property role="TrG5h" value="EnumValue" />
+    <property role="R4oN_" value="A named value owned by an enumeration attribute." />
+    <ref role="1TJDcQ" to="tpck:gw2VY9q" resolve="BaseConcept" />
+    <node concept="PrWs8" id="4ReOe_jBXSS" role="PzmwI">
+      <ref role="PrY4T" to="tpck:h0TrEE$" resolve="INamedConcept" />
+    </node>
+  </node>
 </model>
 

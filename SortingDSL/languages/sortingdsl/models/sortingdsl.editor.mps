@@ -223,7 +223,7 @@
         <ref role="1NtTu8" to="s7x:4ReOe_jzW7g" resolve="target" />
         <node concept="1sVBvm" id="4ReOe_j$7A2" role="1sWHZn">
           <node concept="3F0A7n" id="4ReOe_j$7A3" role="2wV5jI">
-            <property role="1Intyy" value="false" />
+            <property role="1Intyy" value="true" />
             <ref role="1NtTu8" to="tpck:h0TrG11" resolve="name" />
           </node>
         </node>
@@ -250,6 +250,76 @@
       <node concept="l2Vlx" id="4ReOe_j$tMB" role="2iSdaV" />
       <node concept="3F0A7n" id="4ReOe_j$tMC" role="3EZMnx">
         <ref role="1NtTu8" to="s7x:4ReOe_jzW7l" resolve="booleanValue" />
+      </node>
+    </node>
+  </node>
+  <node concept="24kQdi" id="4ReOe_jBYiC">
+    <property role="TrG5h" value="IntegerAttribute_Editor" />
+    <ref role="1XX52x" to="s7x:4ReOe_jBXSM" resolve="IntegerAttribute" />
+    <node concept="3EZMnI" id="4ReOe_jBYiD" role="2wV5jI">
+      <node concept="l2Vlx" id="4ReOe_jBYiE" role="2iSdaV" />
+      <node concept="3F0ifn" id="4ReOe_jBYiF" role="3EZMnx">
+        <property role="3F0ifm" value="integer " />
+      </node>
+      <node concept="3F0A7n" id="4ReOe_jBYiG" role="3EZMnx">
+        <ref role="1NtTu8" to="tpck:h0TrG11" resolve="name" />
+      </node>
+      <node concept="3F0ifn" id="4ReOe_jBYiH" role="3EZMnx">
+        <property role="3F0ifm" value=" [" />
+      </node>
+      <node concept="3F0A7n" id="4ReOe_jBYiI" role="3EZMnx">
+        <ref role="1NtTu8" to="s7x:4ReOe_jBXSP" resolve="min" />
+      </node>
+      <node concept="3F0ifn" id="4ReOe_jBYiJ" role="3EZMnx">
+        <property role="3F0ifm" value=".." />
+      </node>
+      <node concept="3F0A7n" id="4ReOe_jBYiK" role="3EZMnx">
+        <ref role="1NtTu8" to="s7x:4ReOe_jBXSQ" resolve="max" />
+      </node>
+      <node concept="3F0ifn" id="4ReOe_jBYiL" role="3EZMnx">
+        <property role="3F0ifm" value="]" />
+      </node>
+    </node>
+  </node>
+  <node concept="24kQdi" id="4ReOe_jBYiM">
+    <property role="TrG5h" value="EnumAttribute_Editor" />
+    <ref role="1XX52x" to="s7x:4ReOe_jBXSN" resolve="EnumAttribute" />
+    <node concept="3EZMnI" id="4ReOe_jCavw" role="2wV5jI">
+      <node concept="l2Vlx" id="4ReOe_jCavx" role="2iSdaV" />
+      <node concept="3F0ifn" id="4ReOe_jCavy" role="3EZMnx">
+        <property role="3F0ifm" value="enum " />
+      </node>
+      <node concept="3F0A7n" id="4ReOe_jCavz" role="3EZMnx">
+        <ref role="1NtTu8" to="tpck:h0TrG11" resolve="name" />
+      </node>
+      <node concept="3F0ifn" id="4ReOe_jCav$" role="3EZMnx">
+        <property role="3F0ifm" value=" {" />
+      </node>
+      <node concept="3F2HdR" id="4ReOe_jCav_" role="3EZMnx">
+        <ref role="1NtTu8" to="s7x:4ReOe_jBXSR" resolve="values" />
+        <node concept="l2Vlx" id="4ReOe_jCavB" role="2czzBx" />
+        <node concept="pVoyu" id="4ReOe_jCavC" role="3F10Kt">
+          <property role="VOm3f" value="true" />
+        </node>
+        <node concept="lj46D" id="4ReOe_jCavD" role="3F10Kt">
+          <property role="VOm3f" value="true" />
+        </node>
+        <node concept="pj6Ft" id="4ReOe_jCavE" role="3F10Kt">
+          <property role="VOm3f" value="true" />
+        </node>
+      </node>
+      <node concept="3F0ifn" id="4ReOe_jCavF" role="3EZMnx">
+        <property role="3F0ifm" value="}" />
+      </node>
+    </node>
+  </node>
+  <node concept="24kQdi" id="4ReOe_jBYiY">
+    <property role="TrG5h" value="EnumValue_Editor" />
+    <ref role="1XX52x" to="s7x:4ReOe_jBXSO" resolve="EnumValue" />
+    <node concept="3EZMnI" id="4ReOe_jBYiZ" role="2wV5jI">
+      <node concept="l2Vlx" id="4ReOe_jBYj0" role="2iSdaV" />
+      <node concept="3F0A7n" id="4ReOe_jBYj1" role="3EZMnx">
+        <ref role="1NtTu8" to="tpck:h0TrG11" resolve="name" />
       </node>
     </node>
   </node>
