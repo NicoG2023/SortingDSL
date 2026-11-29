@@ -1,40 +1,56 @@
 # SortingDSL
 
-Proyecto académico para construir en JetBrains MPS un lenguaje de clasificación logística y un razonador sobre reglas. La especificación funcional, formal y técnica está en [SortingDSL.md](SortingDSL.md).
+Proyecto académico para construir en JetBrains MPS un lenguaje de clasificación logística y, en el siguiente sprint, un razonador formal. La especificación funcional y formal se mantiene en [SortingDSL.md](SortingDSL.md).
 
-## Estado
+## Estado de los sprints
 
-Los sprints 0 y 1 están completados. El Sprint 2 implementa Structure y Editor con cuatro ejemplos de Sandbox; la tabla editable fue validada manualmente. Su preparación de cierre incluye la portabilidad de la biblioteca. El siguiente sprint previsto es Constraints y Typesystem; no ha comenzado.
+- **Sprint 0 — preparación:** repositorio, documentación de trabajo y entorno MPS preparados.
+- **Sprint 1 — diseño formal:** propuesta del Hito 1 y especificación del lenguaje y del razonador documentadas.
+- **Sprint 2 — Structure + Editor:** metamodelo de 14 conceptos del dominio, editor proyectivo y cuatro raíces válidas en `sortingdsl.sandbox.demo`.
+- **Sprint 3 — Constraints + Typesystem:** validaciones declarativas, scoping contextual e inferencia estática implementados. El incremento 3.4 cierra el Sandbox y audita el Hito 2. MAKE de `sortingdsl` y MAKE de todo el proyecto tuvieron éxito en MPS 2026.2 build `262.11879.701`.
+- **Sprint 4 — razonador formal:** siguiente trabajo; aún no implementado. No hay análisis ejecutado de cobertura, consistencia o determinismo.
 
-El lenguaje permite definir atributos enteros con límites, booleanos y enumerados, zonas, reglas y expresiones recursivas con comparaciones, operadores lógicos y literales. Las referencias a valores enumerados se presentan cualificadas, por ejemplo `destination.LOCAL`.
+La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Los resultados matemáticos descritos en la especificación son oráculos esperados, no salidas observadas del razonador.
 
-El editor presenta una tabla editable de reglas con encabezados, condiciones y zonas; Cell Layout proporciona alineación dinámica. Se validaron manualmente las filas, expresiones recursivas, referencias, navegación y completion. `LiteralKind` se modifica mediante el Inspector. El autocompletado y las restricciones semánticas todavía no tienen el scoping definitivo del Sprint 3.
+## Semántica estática
 
-Constraints, Typesystem, razonador, generación de resultados y pruebas automatizadas del DSL están pendientes. Los aspectos vacíos existentes no constituyen una implementación de esas funciones.
+Constraints comprueba rangos enteros, unicidad de nombres de declaraciones y valores enum, y ubicación válida de los nodos. Las referencias de atributo, zona y valor enumerado se restringen al `SortingSystem` que las contiene. Los destinos que no pertenecen a ese ámbito producen diagnósticos de scope incluso si la referencia está enlazada a un nodo existente de otro sistema.
 
-## Entorno y apertura
+El Typesystem nativo de MPS infiere `Int`, `Bool` y `Enum(A)`. `Enum(A)` conserva la identidad de la declaración `A`; dos atributos enum distintos tienen tipos incompatibles aunque compartan nombres de valores. Se validan compatibilidad de comparaciones, operadores lógicos y condiciones booleanas. `LiteralKind` selecciona qué campo del literal se interpreta; puede cambiarse mediante el Inspector. MPS puede seguir reportando una referencia enum inactiva que está rota, porque el resolvedor de referencias revisa el enlace aunque el campo no participe en la inferencia.
 
-- JetBrains MPS 2026.2, build `262.11879.701`, y Git.
-- Para operaciones estructurales asistidas: servidor MPS MCP y Projectional Agent Toolkit habilitados.
+## Sandbox
 
-Abre en MPS la carpeta `SortingDSL/` como proyecto. La biblioteca de proyecto apunta a `$PROJECT_DIR$/lib/mps-extensions`. En la vista de proyecto, compila el módulo de lenguaje `sortingdsl` mediante **Make**; después abre las raíces de `sortingdsl.sandbox.demo` en la solución `sortingdsl.sandbox`. El MAKE cargó el runtime correctamente. No se ha verificado una clonación limpia ni otro equipo.
+Abre el proyecto MPS desde la carpeta `SortingDSL/`.
 
-La biblioteca incluye únicamente Cell Layout y Hacks de MPS Extensions `2026.1.27018.609296e`, bajo Apache 2.0; consulta [procedencia y licencia](SortingDSL/lib/mps-extensions/README.md). Este subconjunto se probó experimentalmente con MPS 2026.2 build `262.11879.701`; no existe una garantía oficial de compatibilidad. La distribución completa produjo errores de API en componentes ajenos y no se considera compatible.
+- `sortingdsl.sandbox.demo`: raíces originales `TestSystem`, `AttributeDemo`, `ExpressionDemo` y `DistributionCenter`. MCP comprobó cero errores y advertencias en las cuatro.
+- `sortingdsl.sandbox.invalid`: raíces intencionalmente inválidas `InvalidDeclarations`, `InvalidReferences` e `InvalidExpressions`. Sus errores se conservan para inspección; no representan fallos de compilación del lenguaje.
 
-## Organización y ejemplos
+En el árbol de MPS, expande la solución `sortingdsl.sandbox`, abre el modelo `sortingdsl.sandbox.demo` para los ejemplos válidos o `sortingdsl.sandbox.invalid` para los inválidos y luego abre la raíz deseada. La comprobación semántica se ejecuta sobre el modelo o sobre cada raíz. No se repitió una prueba visual manual del editor durante el incremento 3.4.
 
-- `SortingDSL/languages/sortingdsl/`: lenguaje, con metamodelo en Structure y proyecciones en Editor.
-- `SortingDSL/solutions/sortingdsl.sandbox/`: modelo `sortingdsl.sandbox.demo`, con cuatro raíces independientes.
-- `SortingDSL.md`: especificación principal; `docs/hito1/`: propuesta académica.
-- `.agents/skills/`, `.claude/skills/` y `AGENTS.md`: herramientas e instrucciones para el trabajo asistido.
+| Raíz | Propósito |
+|---|---|
+| `TestSystem` | Reglas booleanas básicas. |
+| `AttributeDemo` | Atributos enteros, booleanos, enum y zonas. |
+| `ExpressionDemo` | Comparaciones, lógica y referencias enum. |
+| `DistributionCenter` | Caso logístico de referencia. |
+| `InvalidDeclarations` | Rango invertido, nombres repetidos y valores enum repetidos. |
+| `InvalidReferences` | Referencias enlazadas a atributo, zona y valor enum reales de otro `SortingSystem`. |
+| `InvalidExpressions` | Comparación Int/Bool, `NOT` de Int, comparación de enums distintos y condición no booleana. |
 
-| Raíz | Atributos | Zonas | Reglas | Propósito |
-|---|---:|---:|---:|---|
-| `TestSystem` | 1 | 2 | 2 | Ejemplo booleano básico. |
-| `AttributeDemo` | 4 | 4 | 0 | Ejemplos de atributos y zonas. |
-| `ExpressionDemo` | 4 | 4 | 4 | Comparaciones, operadores lógicos y valores enumerados. |
-| `DistributionCenter` | 3 | 4 | 4 | Caso de referencia de la especificación. |
+Diagnósticos observados en MCP: `InvalidDeclarations` tiene 1 error de rango y 4 emisiones del error de nombre duplicado (incluye ambos atributos y ambos valores `ON`); `InvalidReferences` tiene 1 error para cada referencia fuera de scope (el error enum se emite sobre los dos operandos); `InvalidExpressions` tiene tres reportes `SortingIntType` no es subtipo fuerte de `SortingBoolType` y uno `destinationLocal` no es subtipo fuerte de `priorityHigh`. Los detalles están en [validación del Hito 2](docs/hito2/validacion.md).
 
-Para `DistributionCenter`, el universo matemático de referencia tiene 120 combinaciones: 10 para Standard, 20 para Heavy, 30 para Express y 60 para Special, con cobertura completa y sin conflictos. Estos valores no son resultados de un razonador ejecutado.
+## Abrir, compilar y comprobar
 
-Los modelos fuente y descriptores se mantienen en Git; `.gitignore` excluye los directorios generados y el estado personal del IDE. Lee `AGENTS.md` y `.agents/skills/mps-mcp-workflow/SKILL.md` antes de modificar artefactos MPS. El trabajo avanza por sprints y requiere autorización para iniciar el siguiente.
+Requisitos comprobados para este checkout: JetBrains MPS 2026.2 build `262.11879.701`, Git y servidor MPS MCP con Projectional Agent Toolkit. Abre `SortingDSL/`, compila el módulo de lenguaje `sortingdsl` mediante **Make** y, para comprobar compilación general, ejecuta Make del proyecto. La comprobación exhaustiva del Sandbox se obtiene sobre los modelos `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.invalid` desde el checker de MPS/MCP. Espera diagnósticos en el segundo; el MAKE del lenguaje y de todo el proyecto fueron exitosos aunque ese modelo los tenga.
+
+La biblioteca vendorizada se encuentra en `SortingDSL/lib/mps-extensions`, enlazada con `$PROJECT_DIR$/lib/mps-extensions`; contiene Cell Layout y Hacks de MPS Extensions `2026.1.27018.609296e` bajo Apache 2.0. Las dependencias de la biblioteca son módulos de MPS y el JDK, por lo que la ruta es relativa al proyecto. La compatibilidad de este subconjunto con MPS 2026.2 es experimental, no una garantía oficial; la distribución completa de MPS Extensions no se incluye.
+
+## Limitaciones conocidas
+
+- MPS informa como error las referencias enum rotas incluso en el campo inactivo de un literal; `LiteralKind` solo gobierna el tipo inferido. No se suprimen estos diagnósticos.
+- La interacción visual de filas, completion y alineación necesita una comprobación manual en el IDE. Las verificaciones de este incremento fueron por MCP; la inspección estática confirma que la proyección editable existente sigue en el modelo.
+- El editor usa `de.itemis.mps.editor.celllayout` y conserva celdas horizontales/verticales y `GridLayoutFlattenStyle`; esto verifica la dependencia y la estructura proyectiva mediante MCP, no una interacción visual. Los conceptos candidatos `CellModel_Table`/`QueryFunction_TableModel` aparecen en el registro de MPS, pero no tienen instancias en `sortingdsl.editor`, y MCP marca el runtime de `jetbrains.mps.lang.editor.table` como desactualizado.
+- No hay razónador, generador ni suite automatizada del DSL; no se demostró clonación limpia en otro equipo.
+- El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
+
+Consulta [docs/typesystem-sprint-3.md](docs/typesystem-sprint-3.md) para la evidencia del Typesystem y [docs/hito2/validacion.md](docs/hito2/validacion.md) para la matriz de requisitos, los resultados de MCP y las limitaciones.
