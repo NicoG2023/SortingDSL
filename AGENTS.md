@@ -78,4 +78,4 @@ A refresh needs the user's approval, deletes only `mps-*` skill folders (project
 - Keep all work within the scope in `SortingDSL.md`.
 - Do not commit or publish remotely without the user's authorization.
 
-The MPS project directory is `SortingDSL/`; agent configuration and repository documentation live at the repository root. At Sprint 0 inspection, MPS reported no modules in the project. Do not treat the intended structure in the specification as an existing structure.
+The MPS project directory is `SortingDSL/`; agent configuration and repository documentation live at the repository root. Sprint 0 preparation is complete; MPS 2026.2 build `262.11879.701` is connected, and inspection still reports no modules. Sprint 1 is in documentation closeout. Do not treat the intended structure in the specification as an existing structure; begin Sprint 2 only with explicit authorization.

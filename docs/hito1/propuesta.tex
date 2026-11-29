@@ -1,0 +1,161 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern,amsmath,amssymb,booktabs,tabularx,array,enumitem,microtype}
+\usepackage[margin=2.15cm,headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{listings}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist[itemize]{nosep,leftmargin=1.4em}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small SortingDSL -- Hito 1}
+\rhead{\small Ciencias de la Computación III}
+\cfoot{\small\thepage\ de 4}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\lhead{\small SortingDSL -- Hito 1}\rhead{\small Ciencias de la Computación III}\cfoot{\small\thepage\ de 4}\renewcommand{\headrulewidth}{0.4pt}}
+\newcommand{\concept}[1]{\texttt{#1}}
+\newcommand{\Bool}{\mathrm{Bool}}
+\newcommand{\Int}{\mathrm{Int}}
+\newcommand{\Enum}{\mathrm{Enum}}
+\newcommand{\den}[1]{\llbracket #1\rrbracket}
+\providecommand{\llbracket}{[\![}
+\providecommand{\rrbracket}{]\!]}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,frame=single,framerule=0.3pt,aboveskip=4pt,belowskip=3pt}
+\begin{document}
+\begin{center}
+{\small Universidad Distrital Francisco José de Caldas\\ Ciencias de la Computación III}\\[8pt]
+{\LARGE\bfseries SortingDSL}\\[4pt]
+{\large Diseño e implementación de un lenguaje de dominio específico para la verificación formal de sistemas de clasificación logística mediante JetBrains MPS}\\[9pt]
+Nicolás Guevara Herrán -- 20211180026\\
+Daniel Felipe Sanchez Garcia -- 20211020110\\[4pt]
+Profesor: Helio Henry Ramirez Arevalo\\
+28 de noviembre de 2026
+\end{center}
+\section{Planteamiento del problema}
+En un centro de distribución, los paquetes pueden clasificarse mediante reglas que consideran atributos como el peso, el destino y la fragilidad. Cuando estas reglas se implementan como condicionales o configuraciones independientes, pueden existir paquetes sin una zona asignada o paquetes que satisfacen simultáneamente reglas con destinos distintos. Probar algunos ejemplos no garantiza que todos los casos del dominio estén cubiertos.
+
+Se propone SortingDSL, un lenguaje declarativo que permita describir atributos de dominio finito, zonas y reglas de clasificación, y comprobar automáticamente sus propiedades antes de trasladarlas a un sistema logístico real. El resultado será un diagnóstico con métricas y contraejemplos concretos, no un controlador de maquinaria ni una simulación física.
+\subsection*{Justificación del DSL}
+Un lenguaje específico permite separar la política de clasificación del algoritmo que la verifica. El usuario declara reglas sin escribir código para enumerar casos; el editor proyectivo de MPS facilita trabajar directamente sobre el árbol de sintaxis abstracta (AST), restringir referencias y detectar errores de tipos \cite{mpseditor,mpsconstraints,mpstypes}. La proyección tabular hará visibles las relaciones entre reglas, condiciones y zonas.
+\subsection*{Pregunta de investigación}
+¿Cómo puede un lenguaje de dominio específico, basado en lógica formal y dominios finitos, verificar automáticamente la cobertura, consistencia y determinismo de sistemas de clasificación logística, generando contraejemplos ante posibles inconsistencias?
+\subsection*{Objetivo y alcance}
+Diseñar, implementar y validar en JetBrains MPS un DSL con un verificador exhaustivo de cobertura y ausencia de conflictos, análisis estático, una tabla editable de reglas y generación de reportes JSON. Se limitará a enteros acotados, booleanos y enumeraciones finitas, sin prioridades, efectos secundarios ni reglas recursivas. La detección de redundancias e insatisfacibilidad será una extensión si el núcleo obligatorio se encuentra validado.
+\section{Diseño formal del lenguaje}
+\textbf{Metamodelo.} Se proponen 14 conceptos de dominio (12 concretos y dos abstractos). Los conceptos nombrados implementarán la interfaz nativa \concept{jetbrains.mps.lang.core.structure.INamedConcept}, sin duplicar la propiedad \concept{name}. Los operadores y discriminantes de literales son enumeraciones estructurales auxiliares. La raíz contiene atributos, zonas y reglas; las expresiones se componen mediante hijos y las referencias apuntan a declaraciones existentes.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}X@{}}
+\toprule
+Concepto & Propiedades, hijos y referencias \\
+\midrule
+\concept{SortingSystem} & Nombre; atributos y zonas ($1..*$), reglas ($0..*$). \\
+\concept{Attribute} (abstracto) & Nombre; subtipos \concept{IntegerAttribute} (min, max), \concept{BooleanAttribute}, \concept{EnumAttribute} (valores $1..*$). \\
+\concept{EnumValue}, \concept{SortingZone} & Nombre; el valor pertenece a su atributo enumerado. \\
+\concept{ClassificationRule} & Nombre, hijo condición y referencia a una zona. \\
+\concept{Expression} (abstracto) & Base de los cinco subtipos siguientes. \\
+\concept{ComparisonExpression}, \concept{LogicalExpression} & Operador y dos hijos expresión. \\
+\concept{NotExpression} & Un hijo expresión. \\
+\concept{AttributeReference} & Referencia a un atributo. \\
+\concept{Literal} & Discriminante entero, booleano o enum; valor o referencia correspondiente. \\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Gramática abstracta.} Notación de constructores de árboles: $+$ indica uno o más hijos, $*$ cero o más; $\operatorname{ref}$ denota referencias no contenidas en el AST.
+\begin{lstlisting}
+System ::= SortingSystem(name, Attribute+, Zone+, Rule*)
+Attribute ::= IntegerAttribute(name,min,max) | BooleanAttribute(name)
+            | EnumAttribute(name, EnumValue+)
+EnumValue ::= EnumValue(name)
+Zone ::= SortingZone(name)
+Rule ::= ClassificationRule(name, Expression, ref(Zone))
+Expression ::= ComparisonExpression(Cmp, Expression, Expression)
+             | LogicalExpression(AND|OR, Expression, Expression)
+             | NotExpression(Expression)
+             | AttributeReference(ref(Attribute))
+             | LiteralInt(n) | LiteralBool(b)
+             | LiteralEnum(ref(EnumValue))
+Cmp ::= EQ | NE | LT | LE | GT | GE
+\end{lstlisting}
+\concept{LiteralKind} activa un único campo de \concept{Literal}; los demás se ignoran y no se añaden subtipos. La referencia enum es obligatoria para \concept{ENUM}. Se verificará si MPS distingue una propiedad ausente de su valor predeterminado (cero o \concept{false}). El editor mostrará solo el campo activo y paréntesis explícitos, sin parser textual propio.
+
+\textbf{Semántica estática.} Los nombres son únicos por categoría y ámbito (atributos, zonas y reglas por sistema; valores por enum); las referencias son locales y $\min\leq\max$. Los tipos son $\Int$, $\Bool$ y $\Enum(A)$, sin coerciones. $\Enum(A)$ depende de la identidad del atributo A, no de nombres o etiquetas. Su representación en MPS requiere prototipo. Reglas representativas:
+\[
+\frac{\Gamma\vdash e_1:\Int\quad\Gamma\vdash e_2:\Int}{\Gamma\vdash e_1>e_2:\Bool}\quad
+\frac{\Gamma\vdash e_1:\tau\quad\Gamma\vdash e_2:\tau}{\Gamma\vdash e_1=e_2:\Bool}\quad
+\frac{\Gamma\vdash e:\Bool}{\Gamma\vdash \neg e:\Bool}.
+\]
+Las demás comparaciones de orden requieren enteros; desigualdad requiere tipos iguales; AND y OR requieren dos booleanos. Toda condición de regla debe tener tipo booleano. Las restricciones contextuales complementan la gramática de árboles y serán comprobadas por Constraints y Typesystem. Los juicios siguen la notación habitual de sistemas de tipos \cite{pierce}.
+\section{Diseño matemático del razonador}
+Sea $S$ un sistema con $k\geq1$ atributos de dominios finitos no vacíos $D_1,\ldots,D_k$, un conjunto no vacío de zonas $Z$ y $r$ reglas $r_i=(\varphi_i,z_i)$, donde $z_i\in Z$. Los dominios son intervalos enteros inclusivos, $\{\mathrm{false},\mathrm{true}\}$ o conjuntos finitos de valores enumerados. El universo de entradas y su cardinalidad son:
+\[ U=D_1\times\cdots\times D_k,\qquad N=|U|=\prod_{j=1}^{k}|D_j|. \]
+Para $x\in U$, la denotación $\den{e}_x$ de una expresión se obtiene recursivamente: los literales devuelven su valor; las referencias, la componente correspondiente de $x$; las comparaciones y conectivas se evalúan según sus operadores. Las expresiones bien tipadas son totales y no tienen efectos secundarios. Se define el conjunto de destinos distintos:
+\[ F(x)=\{z_i\mid 1\le i\le r,\ \den{\varphi_i}_x=\mathrm{true}\}. \]
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Propiedad & Condición formal \\
+\midrule
+Cobertura & $\forall x\in U:\ |F(x)|\geq 1$. \\
+Consistencia & $\forall x\in U:\ |F(x)|\leq 1$. \\
+Determinismo total & $\forall x\in U:\ |F(x)|=1$. \\
+\bottomrule
+\end{tabularx}
+
+Las reglas no tienen prioridad: un solapamiento entre reglas con la misma zona no es un conflicto. Un contraejemplo es una entrada con $|F(x)|=0$ o $|F(x)|>1$; en el segundo caso se identifican también las reglas y destinos involucrados.
+
+\textbf{Procedimiento de decisión.} Primero se valida el modelo estáticamente. Luego se recorre de forma perezosa el producto cartesiano, se evalúan todas las condiciones en cada tupla y se reúnen sus destinos distintos. Se cuentan los casos vacíos, únicos y conflictivos, y se almacenan testigos acotados. Si concluye el recorrido, la ausencia de casos vacíos prueba cobertura y la ausencia de conflictos prueba consistencia. Si se supera un presupuesto de recursos o se cancela el proceso, el resultado es no concluyente.
+
+\textbf{Terminación, corrección y completitud.} El recorrido visita exactamente $N$ tuplas. La evaluación termina porque desciende por hijos de un AST finito, sin invocar reglas recursivas. Por inducción estructural, los casos base (literal y referencia) y las operaciones inductivas calculan la denotación definida. Cada conjunto calculado coincide así con $F(x)$; todo testigo reportado es válido y todo contraejemplo existente se visita. En consecuencia, el procedimiento ideal decide estas propiedades universales en el fragmento definido, no en dominios infinitos ni programas arbitrarios.
+
+\textbf{Complejidad.} Sea $L$ el total de nodos de las condiciones y $z=|Z|$. Con acceso indexado a atributos y agregación esperada constante, el tiempo del análisis básico es $O(N(k+L+r))$. Con $B$ testigos acotados y enumeración perezosa, el espacio es $O(k+L+r+z+B(k+r))$, incluyendo modelo y contadores. Si cada dominio tiene tamaño $d$, $N=d^k$; esto motiva límites explícitos y futuras optimizaciones. El porcentaje de cobertura es $(N-n_0)/N\cdot100$, donde $n_0$ cuenta entradas sin destino; no representa una probabilidad empírica.
+\newpage
+\section{Metodología, validación y responsabilidades}
+\textbf{Caso de estudio.} Un centro de distribución define peso entero de 1 a 30, destino LOCAL o INTERNATIONAL y fragilidad booleana. La siguiente tabla representa la proyección editable de reglas que se implementará en MPS.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Regla & Condición & Zona \\
+\midrule
+R1 & weight $\leq 10$ AND destination == LOCAL AND NOT fragile & Standard \\
+R2 & weight $>10$ AND destination == LOCAL AND NOT fragile & Heavy \\
+R3 & destination == INTERNATIONAL AND NOT fragile & Express \\
+R4 & fragile & Special \\
+\bottomrule
+\end{tabularx}}
+
+Los nombres de atributos y operadores corresponden a la sintaxis propuesta. Se esperan $30\cdot2\cdot2=120$ entradas, todas con destino único. Si R2 cambia a peso $\geq10$, aparece un conflicto para $(10,\mathrm{LOCAL},\mathrm{false})$; si R3 se restringe a peso $\leq20$, aparecen diez entradas sin destino. Estos resultados son oráculos teóricos, no resultados de ejecución.
+
+\textbf{Relación con la teoría de la computación y MPS.}\par
+{\small
+\begin{tabularx}{\linewidth}{@{}p{0.26\linewidth}X@{}}
+\toprule
+Aspecto & Fundamento y aplicación \\
+\midrule
+Structure / Editor & AST, gramática de árboles y sintaxis concreta proyectiva; tabla con hijos y referencias editables. \\
+Constraints / Typesystem & Restricciones sensibles al contexto, alcance e inferencia de tipos; diagnósticos estáticos. \\
+Razonador / TextGen & Lógica formal, semántica denotacional y procedimiento de decisión; reporte JSON de métricas y testigos. \\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Plan de validación.} En el segundo hito se construirán tres modelos válidos y tres inválidos (tipos incompatibles, referencias fuera de alcance y negación de enteros) en Sandbox; estos modelos se conservarán además de las pruebas unitarias. En el tercero se integrarán el razonador, la generación y las pruebas automatizadas con \concept{jetbrains.mps.lang.test} (NodesTestCase, ScopesTest, EditorTestCase y GeneratorTest, según corresponda) \cite{mpstests,mpstextgen}. Se contrastarán conteos y testigos con los oráculos, se comprobarán límites, casos de frontera y permutación de reglas, y se analizará el crecimiento del universo. Finalmente, se realizará la demostración en video de 12 a 15 minutos. El Sprint 0 está completado; MPS 2026.2 y MCP se verificaron en el Sprint 1. La implementación del lenguaje aún no ha comenzado.
+
+\textbf{Reparto inicial propuesto de roles.} Nicolás Guevara Herrán: metamodelo, editor, restricciones y tipos. Daniel Felipe Sanchez Garcia: núcleo del razonador, integración y generación de reportes. Ambos: diseño formal, revisión cruzada, pruebas, documentación y sustentación.
+\begingroup
+\small
+\renewcommand{\refname}{Referencias}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{0pt}
+\bibitem{mpseditor} JetBrains. \emph{MPS: Editor}. \url{https://www.jetbrains.com/help/mps/editor.html}.
+\bibitem{mpsconstraints} JetBrains. \emph{Constraints}. \url{https://www.jetbrains.com/help/mps/constraints.html}.
+\bibitem{mpstypes} JetBrains. \emph{Typesystem}. \url{https://www.jetbrains.com/help/mps/typesystem.html}.
+\bibitem{mpstests} JetBrains. \emph{Testing languages}. \url{https://www.jetbrains.com/help/mps/testing-languages.html}.
+\bibitem{mpstextgen} JetBrains. \emph{TextGen}. \url{https://www.jetbrains.com/help/mps/textgen.html}.
+\bibitem{pierce} Pierce, B. C. (2002). \emph{Types and Programming Languages}. MIT Press.
+\end{thebibliography}
+\endgroup
+\end{document}

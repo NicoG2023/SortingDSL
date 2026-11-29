@@ -1,26 +1,26 @@
 # SortingDSL — Especificación integral y plan de implementación
 
-**Versión del documento:** 1.0 · 28 de noviembre de 2026\
-**Estado:** diseño inicial; no existe todavía una implementación verificada.\
+**Versión del documento:** 1.1 · 28 de noviembre de 2026\
+**Estado:** Sprint 0 completado; Sprint 1 en cierre documental; no existe todavía una implementación del lenguaje.\
 **Propósito:** fuente de verdad del proyecto académico y contexto de trabajo para el agente Codex conectado a JetBrains MPS por MCP.\
 **Repositorio propuesto:** `sorting-dsl` · **Proyecto MPS:** `SortingDSL` · **Lenguaje:** `sortingdsl`.
 
-> Este documento reúne los requisitos del enunciado, las decisiones conversadas y una propuesta técnica suficientemente detallada para comenzar el desarrollo. Las decisiones nuevas (límites, representación de literales, contratos, nombres auxiliares y estrategia de integración) son propuestas iniciales, no requisitos adicionales del profesor. El agente debe implementarlas incrementalmente y registrar cualquier cambio justificado. No hay que construir todo en una sola sesión.
+> Este documento reúne los requisitos del enunciado, las decisiones de diseño aprobadas y la evidencia técnica disponible para guiar el desarrollo. Las decisiones de implementación siguen sujetas a prototipo cuando así se indica; no deben presentarse como funcionalidades implementadas. No hay que construir todo en una sola sesión.
 
 ## 0. Estado actual y guía de lectura
 
 - [x] Selección del dominio: clasificación logística (SortingDSL).
-- [x] Definición preliminar de alcance, sintaxis y razonador.
+- [x] Definición del alcance, sintaxis y razonador.
 - [x] Consolidación de la especificación y plan de trabajo en este documento.
-- [ ] Instalar JetBrains MPS en Ubuntu 24.04 y acordar versión exacta con el equipo.
-- [ ] Crear proyecto MPS y repositorio Git.
-- [ ] Configurar Codex local + MCP + Projectional Agent Toolkit; verificar acceso estructural.
-- [ ] Completar diseño formal y documento PDF del Hito 1.
+- [x] Instalar/configurar JetBrains MPS, proyecto, repositorio, Codex, MCP y Projectional Agent Toolkit (Sprint 0).
+- [x] Revisar viabilidad técnica, decisiones de diseño y propuesta del Hito 1 (Sprint 1).
 - [ ] Implementar y validar Structure, Editor, Constraints y Typesystem.
 - [ ] Completar casos de Sandbox y Hito 2.
 - [ ] Implementar razonador, generación, pruebas automatizadas y Hito 3.
 
-No se han creado módulos, instalado software, conectado servidores, ejecutado compilaciones ni pasado pruebas. Los ejemplos de DSL, JSON y pseudocódigo de este documento son especificaciones, no resultados de una ejecución real.
+**Entorno verificado por MCP el 28 de noviembre de 2026:** MPS 2026.2, build 262.11879.701; el proyecto `SortingDSL` está abierto, sin módulos ni dependencias de proyecto. Los sellos de skills coinciden con la build. `jetbrains.mps.lang.editor.table` (incluidos `CellModel_Table` y `QueryFunction_TableModel`) y `jetbrains.mps.lang.test` están disponibles en la distribución, pero aún no se han probado en un módulo SortingDSL. No se han creado módulos ni ejecutado builds o tests del proyecto. Los ejemplos DSL, JSON y pseudocódigo siguen siendo especificaciones, no resultados de ejecución.
+
+**Estado de evidencia:** “Confirmado por MCP” identifica presencia/forma de mecanismos observados en el IDE; “documentado por skill” identifica una capacidad respaldada por la guía instalada; “pendiente de prototipo” identifica comportamiento que aún no se ha comprobado en SortingDSL. La disponibilidad de un mecanismo no implica que el proyecto ya lo implemente.
 
 **Orden recomendado:** secciones 1–3 (requisitos y alcance), 4–9 (diseño), 10–12 (verificación y entregables), 13–17 (ejecución con Codex, riesgos y referencias). La sección 14 contiene instrucciones y un prompt inicial listo para el agente.
 
@@ -173,35 +173,34 @@ Universo: `30 × 2 × 2 = 120` paquetes. R1 cubre 10, R2 cubre 20, R3 cubre 30 y
 | R3 | destination == INTERNATIONAL AND NOT fragile | Express |
 | R4 | fragile | Special |
 
-La segunda tabla es obligatoria en el MVP como proyección real del AST en MPS; la primera es deseable. La celda de condición conserva los subnodos editables y la celda de zona usa referencia. No sustituir el editor con un Markdown estático o una tabla HTML externa. Usar table layout/vertical grid del Editor o `jetbrains.mps.lang.editor.table` si resulta compatible con la versión instalada. Probar alta/baja de filas, inserción de expresiones, edición de nombres, completado y navegación por referencias.
+La segunda tabla es obligatoria en el MVP como proyección real del AST en MPS; la primera es deseable. La celda de condición conserva los subnodos editables y la celda de zona usa referencia. No sustituir el editor con Markdown estático, HTML externo ni una lista vertical de texto presentada como tabla. `jetbrains.mps.lang.editor.table` es el candidato preferente: MCP confirmó que están disponibles `CellModel_Table` y `QueryFunction_TableModel` en MPS 2026.2. Durante el spike inicial de Sprint 2 se debe verificar edición de condiciones y referencias, inserción/eliminación de filas y navegación/completion. Esta disponibilidad no confirma aún que el diseño concreto sea viable. Si falla, documentar el problema y proponer una proyección estructurada editable que satisfaga el requisito académico antes de sustituir el objetivo tabular.
 
 ### 4.2. Expresiones y precedencia
 
-La sintaxis ilustrativa usa precedencia comparación > NOT > AND > OR, y asociación izquierda para AND y OR. NOT puede anidar NOT. No se permiten comparaciones encadenadas como `1 < weight < 10`; se escriben dos comparaciones unidas por AND. El AST determina el agrupamiento; los editores deben mostrar paréntesis donde sean necesarios (o usar inicialmente paréntesis explícitos y celdas estructuradas). Ejemplo: `NOT (weight > 10 OR fragile)`.
+La sintaxis ilustrativa usa precedencia comparación > NOT > AND > OR, y asociación izquierda para AND y OR. NOT puede anidar NOT. No se permiten comparaciones encadenadas como `1 < weight < 10`; se escriben dos comparaciones unidas por AND. Durante la primera implementación, el editor usará paréntesis explícitos para representar inequívocamente el agrupamiento del AST. Ejemplo: `NOT (weight > 10 OR fragile)`. La presentación posterior de precedencia implícita requiere validación.
 
 ## 5. Structure — Metamodelo y gramática abstracta
 
 ### 5.1. Inventario de conceptos
 
-Se mantiene la propuesta de 15 elementos: 14 conceptos de dominio (12 concretos y 2 abstractos) y una interfaz. Enumeraciones de infraestructura y clases Java auxiliares no se cuentan como conceptos del DSL. Si MPS requiere nodos auxiliares de tipos, documentarlos aparte y confirmar interpretación del requisito de 10–15 conceptos; no inventar funcionalidades para inflar el conteo.
+Se mantienen 14 conceptos propios del dominio (12 concretos y 2 abstractos). Los conceptos nombrados implementarán la interfaz nativa `jetbrains.mps.lang.core.structure.INamedConcept`; no declararán una propiedad `name` duplicada ni se añadirá la interfaz propia `INamedElement`. Las enumeraciones son auxiliares estructurales, no conceptos de dominio. Se permiten conceptos técnicos auxiliares para tipos si el prototipo lo requiere; deben documentarse como infraestructura y no como ampliación funcional del dominio.
 
 | Concepto | Naturaleza / herencia | Propiedades, hijos y referencias |
 |---|---|---|
-| `SortingSystem` | Concreto, rootable, INamedElement | `name`; hijos `attributes: Attribute[1..*]`, `zones: SortingZone[1..*]`, `rules: ClassificationRule[0..*]` |
-| `Attribute` | Abstracto, INamedElement | `name` |
+| `SortingSystem` | Concreto, rootable, implementa `INamedConcept` | nombre heredado; hijos `attributes: Attribute[1..*]`, `zones: SortingZone[1..*]`, `rules: ClassificationRule[0..*]` |
+| `Attribute` | Abstracto, implementa `INamedConcept` | nombre heredado |
 | `IntegerAttribute` | Extiende Attribute | `min: integer`, `max: integer` |
 | `BooleanAttribute` | Extiende Attribute | Dominio fijo false/true |
 | `EnumAttribute` | Extiende Attribute | hijos `values: EnumValue[1..*]` |
-| `EnumValue` | Concreto, INamedElement | `name`; pertenece a un EnumAttribute |
-| `SortingZone` | Concreto, INamedElement | `name` |
-| `ClassificationRule` | Concreto, INamedElement | `name`; hijo `condition: Expression[1]`; referencia `target: SortingZone[1]` |
+| `EnumValue` | Concreto, implementa `INamedConcept` | nombre heredado; pertenece a un EnumAttribute |
+| `SortingZone` | Concreto, implementa `INamedConcept` | nombre heredado |
+| `ClassificationRule` | Concreto, implementa `INamedConcept` | nombre heredado; hijo `condition: Expression[1]`; referencia `target: SortingZone[1]` |
 | `Expression` | Abstracto | Base de todas las expresiones |
 | `ComparisonExpression` | Extiende Expression | `operator: ComparisonOperator`; hijos `left`, `right: Expression[1]` |
 | `LogicalExpression` | Extiende Expression | `operator: LogicalOperator`; hijos `left`, `right: Expression[1]` |
 | `NotExpression` | Extiende Expression | hijo `operand: Expression[1]` |
 | `AttributeReference` | Extiende Expression | referencia `attribute: Attribute[1]` |
 | `Literal` | Extiende Expression | `kind: LiteralKind`; propiedades `integerValue`, `booleanValue`; referencia `enumValue: EnumValue[0..1]` según kind |
-| `INamedElement` | Interfaz de concepto | Contrato `name`; valorar reutilizar `INamedConcept` de MPS como superinterfaz si procede |
 
 MPS puede requerir multiplicidad `0..n` en colecciones y checking rules adicionales para garantizar el mínimo de un elemento; el contrato semántico es el de la tabla. Permitir modelos temporalmente incompletos durante la edición; nunca analizarlos como válidos. Cero reglas es estáticamente válido y semánticamente incompleto: todos los paquetes quedan sin clasificación.
 
@@ -211,7 +210,7 @@ Enumeraciones propuestas:
 - `LogicalOperator`: AND, OR.
 - `LiteralKind`: INTEGER, BOOLEAN, ENUM.
 
-En Literal solo el campo correspondiente a `kind` tiene significado. Al cambiar el tipo, limpiar referencias inactivas y reiniciar valores cuando corresponda; los editores muestran solo el campo activo. El valor booleano debe tener representación explícita en la proyección. Para enum, resolver por identidad del nodo propietario, no por comparación de etiquetas. Si la UI exige desambiguar nombres, mostrar `destination.LOCAL` además de la forma corta `LOCAL` del ejemplo. Esta elección de literal unificado es una propuesta para mantener pequeño el metamodelo.
+En `Literal` solo el campo correspondiente a `kind` tiene significado; los campos inactivos se ignoran semánticamente y el editor muestra únicamente el campo activo. La referencia enum debe estar presente para `kind = ENUM`. Se limpiarán los campos inactivos al cambiar `kind` cuando resulte técnicamente viable. Debe verificarse si MPS permite distinguir una propiedad primitiva ausente de su valor predeterminado (por ejemplo cero o `false`); no se asumirá que esa distinción existe. Si no es posible, los valores predeterminados tendrán semántica válida para el discriminante activo, y la presencia se determinará por el discriminante, no por nulidad. No introducir nuevos subtipos de `Literal` sin autorización. Para enum, resolver por identidad del nodo propietario, no por comparación de etiquetas; si se necesita desambiguar visualmente, mostrar `destination.LOCAL`.
 
 ### 5.2. Gramática abstracta (notación de árboles)
 
@@ -240,17 +239,17 @@ Logic       ::= AND | OR
 
 ```mermaid
 classDiagram
-    class INamedElement
-    <<interface>> INamedElement
+    class INamedConcept
+    <<interface>> INamedConcept
     class Attribute
     <<abstract>> Attribute
     class Expression
     <<abstract>> Expression
-    SortingSystem ..|> INamedElement
-    Attribute ..|> INamedElement
-    SortingZone ..|> INamedElement
-    ClassificationRule ..|> INamedElement
-    EnumValue ..|> INamedElement
+    SortingSystem ..|> INamedConcept
+    Attribute ..|> INamedConcept
+    SortingZone ..|> INamedConcept
+    ClassificationRule ..|> INamedConcept
+    EnumValue ..|> INamedConcept
     SortingSystem "1" *-- "1..*" Attribute
     SortingSystem "1" *-- "1..*" SortingZone
     SortingSystem "1" *-- "0..*" ClassificationRule
@@ -279,7 +278,7 @@ classDiagram
 | Código propuesto | Regla | Componente |
 |---|---|---|
 | S01 | El nombre de todo elemento nombrado es no vacío y cumple `[A-Za-z_][A-Za-z0-9_]*` | Checking / constraints |
-| S02 | Nombres de atributos únicos por sistema; zonas únicas por sistema; reglas únicas por sistema; valores únicos dentro de su enum | Checking |
+| S02 | Nombres únicos por categoría y ámbito: atributos, zonas y reglas dentro de su `SortingSystem`; valores dentro de su `EnumAttribute` | Checking |
 | S03 | `min <= max`, rangos enteros representables | Checking |
 | S04 | Al menos un atributo y una zona por sistema; enum no vacío | Checking |
 | S05 | Referencia de atributo apunta a un atributo del mismo SortingSystem | Scoping + comprobación defensiva |
@@ -288,7 +287,7 @@ classDiagram
 | S08 | Sin hijos obligatorios faltantes, referencias rotas ni literal activo incompleto | Modelo checker + validación previa |
 | S09 | Operador y clase de nodo soportados | Structure / validación defensiva |
 
-Las categorías tienen espacios de nombres separados; son sensibles a mayúsculas. El nombre de un sistema debe ser único dentro del modelo o se debe evitar colisión de nombres de artefacto en generación. El scoping debe ofrecer únicamente elementos locales en el completado; además, referencias inválidas preexistentes o introducidas por manipulación programática deben detectarse. No depender solo del menú de completado. Para enum, filtrar por enum esperado cuando se pueda determinar con fiabilidad; si no, ofrecer valores locales cualificados y rechazar incompatibilidades con tipos.
+Las categorías tienen espacios de nombres separados; son sensibles a mayúsculas. El nombre de un sistema debe ser único dentro del modelo o se debe evitar colisión de nombres de artefacto en generación. Las referencias deben limitarse al `SortingSystem` correspondiente. El scoping debe ofrecer únicamente elementos locales en el completado; además, referencias inválidas preexistentes o introducidas por manipulación programática deben detectarse. No depender solo del menú de completado. Para enum, filtrar por enum esperado cuando se pueda determinar con fiabilidad; en todo caso, rechazar incompatibilidades nominales en Typesystem.
 
 ### 6.2. Sistema de tipos
 
@@ -305,7 +304,7 @@ Notación del juicio: `Γ ⊢ e : τ`.
 - Negación: si `Γ ⊢ e : Bool`, `Γ ⊢ NOT e : Bool`.
 - Regla: si `Γ ⊢ condition : Bool` y el destino pertenece al sistema, la regla es tipada correctamente.
 
-Implementar en el aspecto Typesystem de MPS mediante inference rules y/o checking rules reales. Representar los tipos con conceptos de tipo auxiliares, tipos disponibles o mecanismo compatible con las skills de la versión instalada; los enums deben conservar identidad nominal. No confiar solamente en comprobaciones Java al ejecutar el razonador. Si se usa BaseLanguage para los tipos primitivos, no permitir que sus conversiones implícitas alteren este contrato.
+Implementar en el aspecto Typesystem de MPS mediante inference rules y/o checking rules reales. Se conservan los tipos formales `Int`, `Bool` y `Enum(A)`. La identidad nominal de `Enum(A)` depende de la identidad del atributo enumerado, no de su nombre ni de las etiquetas de los valores. La representación concreta de estos tipos debe verificarse experimentalmente en Sprint 3; pueden añadirse conceptos técnicos auxiliares si hacen falta, separados del conteo del dominio. No confiar solamente en comprobaciones Java al ejecutar el razonador. Si se usa BaseLanguage para los tipos primitivos, no permitir que sus conversiones implícitas alteren este contrato.
 
 | Código | Ejemplo inválido | Motivo |
 |---|---|---|
@@ -391,7 +390,7 @@ flowchart TD
     GEN --> JSON[Reporte JSON]
 ```
 
-Usar BaseLanguage/Java para la lógica, idealmente en una solution `sortingdsl.reasoner` con clases y tests que no dependan del AST de MPS. El adaptador conoce los nodos MPS y traduce a estructuras internas; debe situarse en el lenguaje (por ejemplo behavior/plugin o modelo auxiliar apropiado) o en una solution separada si se necesita evitar ciclos. El núcleo no importa el lenguaje `sortingdsl` ni tipos SNode. La ubicación exacta, dependencias y facets se decidirán al inspeccionar el proyecto con MCP. Tanto la acción de análisis como TextGen/Generator reutilizan el mismo núcleo y adaptación; no duplicar algoritmos.
+Arquitectura preliminar: `sortingdsl` contiene el lenguaje y sus aspectos; `sortingdsl.reasoner` es una solution independiente Java/BaseLanguage sin dependencia del DSL ni de `SNode`; `sortingdsl.integration` convierte el AST a un snapshot inmutable y validado; `sortingdsl.sandbox` contiene modelos de demostración; `sortingdsl.tests` contiene pruebas automatizadas. Se añadirá una acción o plugin de integración cuando resulte necesario. Tanto el análisis interactivo como la generación reutilizan una única implementación del razonador. Verificar las dependencias efectivas en MPS para evitar ciclos entre lenguaje, adaptador y generador. La ejecución fuera del hilo de interfaz es objetivo sujeto a prototipo: `updateInBackground` no se considerará evidencia de que la ejecución principal de una acción sucede en segundo plano.
 
 ### 8.2. Contratos internos sugeridos (no son conceptos del DSL)
 
@@ -457,7 +456,7 @@ La optimización de redundancia evita reanalizar el sistema r veces: quitar una 
 
 Propuesta inicial ajustable después de medir: `maxAssignments = 100000`, `maxRules = 200`, `maxAttributes = 32`, `maxExpressionDepth = 128`, `maxEvaluationWork = 10000000` (estimación conservadora N·L), `maxWitnessesPerKind = 10`; matriz opcional con presupuesto separado, no ejecutar por defecto si es costosa. Plazo de análisis inicial sugerido de 10 s para acción interactiva; permitir cancelación. Estos límites no son exigencia del profesor. El modelo matemático admite dominios más grandes, pero la implementación debe rechazarlos claramente o informar resultado no concluyente. Ajustar límites con datos reales, sin declarar tiempos garantizados.
 
-Estados de ejecución: `COMPLETE`, `STATIC_INVALID`, `LIMIT_EXCEEDED`, `CANCELLED`, `TIME_LIMIT`, `ERROR`. `COMPLETE` significa análisis exhaustivo terminado, no necesariamente modelo correcto. Propiedades verificadas son booleanas solo en COMPLETE; otros estados usan null/unknown y no reportan éxito. Los conteos parciales, si se exponen, se identifican como parciales. No ejecutar el análisis completo en cada pulsación del editor; preferir acción explícita y snapshot coherente, procesamiento fuera del hilo UI si lo permite la API verificada. Invalidar resultados antiguos al modificar el modelo, o mostrar claramente que pertenecen a una revisión anterior.
+Estados de ejecución: `COMPLETE`, `STATIC_INVALID`, `LIMIT_EXCEEDED`, `CANCELLED`, `TIME_LIMIT`, `ERROR`. `COMPLETE` significa análisis exhaustivo terminado, no necesariamente modelo correcto. Propiedades verificadas son booleanas solo en COMPLETE; otros estados usan null/unknown y no reportan éxito. Los conteos parciales, si se exponen, se identifican como parciales. Ejecutar por acción explícita, no en cada pulsación; obtener un snapshot coherente e investigar procesamiento fuera del hilo UI. Invalidar resultados antiguos al modificar el modelo, o mostrar claramente que pertenecen a una revisión anterior.
 
 Orden reproducible: atributos y enums en orden de declaración, enteros ascendentes, booleanos false/true, reglas y zonas en orden de declaración; conservar primer testigo según ese recorrido. Orden semántico y orden de presentación son independientes.
 
@@ -570,7 +569,7 @@ N=6; únicos=6, R1 coincide con 4 y R2 con 2. Comprueba OR, AND, NE, LT, igualda
 
 ### 10.2. Modelos inválidos de Sandbox para el Hito 2
 
-Crear al menos tres raíces con errores intencionales, idealmente en un modelo o solution de fixtures separado y no generado como parte del build ordinario. Documentar el procedimiento para abrirlos y comprobar los diagnósticos sin interpretar sus errores esperados como fallos del lenguaje.
+Crear al menos tres raíces con errores intencionales en Sandbox y conservarlas para inspección y demostración en MPS. Investigar una configuración reproducible para aislarlas de las compilaciones ordinarias cuando sea necesario; la ubicación exacta (Sandbox, modelo de pruebas o solution separada) requiere validación experimental. Documentar cómo abrirlas y comprobar los diagnósticos sin interpretar sus errores esperados como fallos del lenguaje.
 
 | ID | Mutación sobre un modelo válido | Error esperado |
 |---|---|---|
@@ -607,13 +606,14 @@ Todos los números anteriores son oráculos calculados a partir de la especifica
 
 ### 10.4. Pruebas automatizadas
 
-Implementar en MPS con `jetbrains.mps.lang.test`, según APIs y skills disponibles en la versión real:
+Implementar en MPS con `jetbrains.mps.lang.test`. MCP confirmó que el lenguaje está disponible en la distribución; aún no se ha configurado una suite SortingDSL. Mantener los modelos válidos e inválidos de Sandbox además de las pruebas automatizadas:
 
-- Pruebas de nodos/modelo (NodesTestCase u opción equivalente de la versión): diagnósticos esperados, referencias, scoping, tipos, nombres y cardinalidades; evitar tests que solo comparen texto del editor.
+- Pruebas de nodos/modelo (`NodesTestCase`): diagnósticos esperados, referencias, tipos, nombres y cardinalidades; evitar tests que solo comparen texto del editor.
+- Pruebas de scope (`ScopesTest`) para conjuntos exactos de candidatos locales.
 - Tests del núcleo con BaseLanguage/JUnit integrado en la infraestructura de pruebas de MPS: enumeración, operadores, evaluación anidada, contraejemplos, determinismo, conteos, redundancia, límites y cancelación. Probar tablas de verdad completas y los seis operadores de comparación, casos de frontera, identidad de enums y comparaciones entre atributos del mismo tipo.
 - Pruebas de integración: AST real → adaptador → núcleo; al menos un resultado positivo y uno conflictivo desde Sandbox; comprobar que tipos incompatibles no llegan a evaluación.
 - GeneratorTests o tests de generación soportados: generar JSON de V01 y R01; parsear y comprobar valores/estructura, testigos y propiedades. Comprobar que un modelo estáticamente inválido no produzca un falso reporte exitoso.
-- Prueba de interacción manual y, si resulta viable, editor tests: crear raíz, completar referencias, agregar fila de reglas, cambiar condición, editar, borrar y validar que el resultado se actualiza/invalida.
+- Pruebas de editor (`EditorTestCase`) cuando resulte viable, además de interacción manual: crear raíz, completar referencias, agregar fila de reglas, cambiar condición, editar, borrar y validar que el resultado se actualiza/invalida.
 - Prueba de regresión de cada defecto corregido. Tests con nombres descriptivos, no ligados al número de sprint.
 
 Invariantes para todos los resultados COMPLETE: `visited == N`, `uncovered + unique + conflict == N`, conteos no negativos, porcentajes en [0,100], todo testigo pertenece al universo y satisface el defecto reportado. Para pequeños universos generar también casos de prueba con referencia independiente simple (por ejemplo, oráculo que reevalúe al eliminar cada regla) para contrastar optimización de redundancia. No llamar al mismo código de producción para calcular el resultado esperado.
@@ -676,9 +676,9 @@ Cada sprint es una unidad de trabajo con criterios de aceptación y validación,
 
 | Sprint | Actividades | Criterios de aceptación |
 |---|---|---|
-| 0 — Preparación | Instalar MPS; crear proyecto/repositorio; conectar Codex local por MCP; inicializar skills; smoke test | IDE abre proyecto; agente identifica raíz y proyecto correctos, lista/lee nodos y realiza una modificación estructural inocua de prueba con autorización; build comprobado; Git limpio y versión registrada |
-| 1 — Diseño formal | Refinar gramática, tipos y semántica; confirmar integrantes; redactar PDF | Alcance P0 congelado; pregunta, algoritmo, prueba y metamodelo coherentes; PDF ≤4 páginas; Hito 1 |
-| 2 — Structure + Editor | Crear conceptos progresivamente; prueba inicial FragileOnly; añadir enteros, enums, expresiones y tabla | Todos los conceptos necesarios; usuario crea y edita modelos desde MPS, referencias y tabla funcionan; lenguaje construye sin errores |
+| 0 — Preparación (completado) | Configurar MPS, repositorio, Codex/MCP y Projectional Agent Toolkit | Proyecto abierto por MCP; build 262.11879.701; skills alineadas; Git inicializado y configuración del Sprint 0 bajo control de versiones; todavía sin módulos MPS |
+| 1 — Diseño formal (en cierre) | Refinar gramática, tipos y semántica; revisar viabilidad y propuesta | Decisiones aprobadas y consolidadas en documentos; pregunta, algoritmo, prueba y metamodelo coherentes; PDF ≤4 páginas; no se afirma implementación |
+| 2 — Structure + Editor (no iniciado) | Comenzar con spike estructural mínimo y spike de `CellModel_Table`/`QueryFunction_TableModel`; después crear conceptos progresivamente, probar `FragileOnly`, añadir enteros, enums y expresiones | Los spikes registran evidencia y decisión; usuario crea/edita modelos; condiciones, referencias y operaciones de filas verificadas en tabla editable o alternativa estructurada aprobada; lenguaje construye sin errores |
 | 3 — Constraints + Typesystem | Scoping, reglas estáticas, tipos nominales, fixtures | V01–V03 sin errores; I01–I03 con diagnósticos esperados; completado local; build reproducible; Hito 2 |
 | 4 — Razonador | Núcleo, snapshot, enumerador, evaluador, análisis P0, acción; límites y tests | R00–R04 y R07–R12 correctos (incluido bloqueo estático de R09); testigos reales; análisis cancelado/límite no se presenta como éxito |
 | 5 — Generator + mejoras | TextGen/Generator, JSON y tests; P1 si hay margen | Reporte válido para modelo correcto y conflictivo; coherencia acción/reporte; R05/R06/R13/R14 si P1 se implementa; matriz opcional |
@@ -686,13 +686,14 @@ Cada sprint es una unidad de trabajo con criterios de aceptación y validación,
 
 ### 13.1. Orden detallado de implementación
 
-1. Efectuar el smoke test de MCP antes de crear el metamodelo completo. Resolver primero cualquier incompatibilidad de instalación o skills.
-2. Crear INamedElement, SortingSystem, Attribute, BooleanAttribute, SortingZone y ClassificationRule; luego Expression, AttributeReference, NotExpression y un Literal booleano mínimo. Verificar FragileOnly.
-3. Añadir IntegerAttribute, EnumAttribute, EnumValue, ComparisonExpression y LogicalExpression; extender Literal, operadores y proyecciones. Completar tabla editable y construir DistributionCenter.
-4. Añadir scopes y tipos; comprobar gradualmente el modelo y los tests de errores; evitar grandes lotes de nodos sin validar.
-5. Crear solution de núcleo y clases puras, tests de enumeración/evaluación; implementar adaptador e integración de acción, verificar P0.
-6. Integrar TextGen/Generator con mismo resultado, tests de JSON; añadir P1 con pruebas independientes si P0 estable.
-7. Verificar checkout limpio, ejecución de tests, reportes reproducibles, documentación y video.
+1. **Spike estructural:** crear un lenguaje mínimo de prueba en MPS y confirmar conceptos abstractos, herencia, `INamedConcept`, tipos de propiedad, cardinalidades, referencias y rootability. Registrar límites observados; no inferir resultados de la documentación.
+2. **Spike de editor tabular:** probar `CellModel_Table` y `QueryFunction_TableModel` con un pequeño conjunto de reglas. Verificar edición de condición y referencia, alta/baja de filas y completion/navegación. Si no es viable, documentar evidencia y aprobar una alternativa estructurada editable que conserve el requisito de tabla.
+3. Crear los conceptos del modelo incrementalmente, con el primer caso booleano `FragileOnly`; conservar los 14 conceptos de dominio y usar `INamedConcept` sin duplicar `name`.
+4. Añadir atributos enteros y enum, operadores y expresiones; proyectar inicialmente expresiones anidadas con paréntesis explícitos. Probar valores predeterminados de propiedades primitivas y semántica dependiente de `LiteralKind` sin introducir subtipos de literal.
+5. En Sprint 3 implementar scopes, unicidad y tipos nominales `Enum(A)` mediante reglas reales de Constraints/Typesystem; verificar experimentalmente la representación de tipos y los modelos válidos/inválidos.
+6. Implementar `sortingdsl.reasoner`, tests puros, snapshot e integración con dependencias unidireccionales verificadas; conectar acción explícita y validar cancelación/concurrencia.
+7. Integrar Generator/TextGen para JSON con el mismo núcleo; asegurar estados no concluyentes y reportes negativos para modelos estáticamente válidos con inconsistencias. Añadir P1 solo cuando P0 esté estable.
+8. Verificar checkout limpio, aislamiento reproducible de pruebas/fixtures, suite automatizada, reportes y documentación final.
 
 ### 13.2. Definition of Done por cambio
 
@@ -705,9 +706,9 @@ Cada sprint es una unidad de trabajo con criterios de aceptación y validación,
 
 ## 14. Entorno y protocolo de trabajo con Codex + MCP
 
-### 14.1. Instalación inicial pendiente (Ubuntu 24.04)
+### 14.1. Entorno instalado y versiones registradas
 
-Usar la [página oficial de descargas](https://www.jetbrains.com/mps/download/) o JetBrains Toolbox si MPS está disponible allí. Elegir una versión estable **2026.1 o posterior** para disponer del Projectional Agent Toolkit; la ayuda oficial consultada corresponde a 2026.2. No se fija todavía una build exacta: confirmar versión estable disponible, compatibilidad con Ubuntu/arquitectura y que todos los integrantes usen la misma. No utilizar una EAP salvo motivo explícito. Registrar versión de MPS, número de build, versión de Codex CLI y versión del runtime JVM en el repositorio tras instalación. El IDE incluye runtime propio en las distribuciones habituales; no instalar JDK adicional sin comprobar si el build lo necesita.
+Entorno informado: Ubuntu 24.04 LTS, JetBrains MPS 2026.2 build 262.11879.701, Codex CLI 0.172.0. MCP confirmó MPS 2026.2/build 262.11879.701, proyecto abierto y no EAP; ambos sellos oficiales de skills tienen la misma build. El proyecto aún no contiene módulos. Verificar versiones de los demás integrantes antes de colaborar. Para reinstalar, consultar la [página oficial de descargas](https://www.jetbrains.com/mps/download/); no usar EAP salvo motivo acordado. Registrar cambios de versión/build y runtime JVM cuando se actualice el entorno.
 
 Instalar Codex CLI con instrucciones oficiales vigentes, iniciar sesión mediante mecanismo oficial y comprobar desde terminal:
 
@@ -767,28 +768,31 @@ Ejemplos de herramientas documentadas (no constituyen un contrato fijo de nombre
 
 ### 14.5. Prompt inicial listo para Codex
 
-Copiar este texto una vez instalado MPS, abierto el proyecto, configurado Git y conectado el MCP:
+Prompt para iniciar el Sprint 2 cuando esté autorizado:
 
 ```text
 Actúa como agente de desarrollo de SortingDSL, un proyecto académico en JetBrains MPS.
 Lee íntegramente SortingDSL.md en la raíz del repositorio. Es nuestra especificación
 funcional, formal y técnica. Todavía no implementes el lenguaje completo.
 
-Objetivo de esta sesión: completar únicamente el Sprint 0.
+Objetivo de esta sesión: comenzar únicamente el Sprint 2, sin crear de entrada el
+metamodelo completo.
 
 1. Inspecciona el repositorio, git status, versión de MPS y herramientas MCP disponibles.
 2. Confirma que estás conectado al proyecto SortingDSL correcto mediante las herramientas
    estructurales del Projectional Agent Toolkit, no solo herramientas genéricas del IDE.
-3. Inicializa las skills oficiales de MPS con la herramienta documentada si están ausentes;
-   respeta colisiones, conserva AGENTS.md y consulta las instrucciones resultantes.
-4. Propón la estructura mínima de módulos, inspecciona lo que realmente existe y no crees
-   duplicados. Si la aplicación no está preparada, indica los pasos manuales necesarios.
-5. Tras mi autorización para el smoke test, realiza un cambio estructural pequeño y
-   verificable en un modelo de prueba, valida el proyecto y registra resultados reales.
-6. Revisa el .gitignore y propone la configuración de Git sin publicar ni hacer commits
-   sin autorización. No modifiques archivos .mps por edición textual.
-7. Entrega un informe de lo que quedó funcional, lo que no pudo comprobarse, las versiones,
-   pruebas o checks ejecutados y lo necesario para empezar Sprint 1. Detente al terminar.
+3. Comprueba la compatibilidad de los sellos de skills con el build de MPS; pide aprobación
+   antes de refrescarlos si difieren.
+4. Ejecuta primero un spike estructural mínimo y registra qué se confirmó sobre conceptos,
+   interfaces, cardinalidades y propiedades. No alteres la especificación sin justificarlo.
+5. Ejecuta un spike de editor con CellModel_Table y QueryFunction_TableModel. Verifica
+   edición de condiciones y referencias, alta/baja de filas y completion/navegación.
+6. Si la tabla no es viable, documenta el fallo y presenta una alternativa estructurada
+   editable que cumpla el requisito académico antes de sustituirla.
+7. Usa MCP para cualquier artefacto MPS; no edites XML de MPS como texto. No crees todavía
+   todos los conceptos ni avances a Constraints/Typesystem o a otro sprint.
+8. Informa por separado resultados observados y puntos aún experimentales. No ejecutes
+   commits ni publiques cambios sin autorización; detente al concluir los spikes.
 
 Si el MCP no está disponible, no inventes resultados ni edites la persistencia de MPS
 manualmente. Explica el bloqueo y limita el trabajo a documentación o instrucciones.
@@ -869,19 +873,23 @@ Usar ramas por funcionalidad o sprint, commits descriptivos y revisión cruzada.
 
 | Riesgo / decisión | Mitigación |
 |---|---|
-| MPS y MCP son nuevos para el equipo | Smoke test estructural; usar skills nativas; primer DSL mínimo antes del metamodelo completo |
-| API y herramientas cambian entre versiones | Fijar build estable, inspeccionar herramientas y documentación, no inventar comandos |
-| Editor de expresiones y tabla complejos | Empezar con celdas explícitas, paréntesis y luego mejorar completado; mantener tabla real obligatoria |
-| Conteo académico de conceptos | 14 conceptos de dominio + 1 interfaz; confirmar tratamiento de auxiliares |
+| Aspectos estructurales aún no probados en SortingDSL | Hacer spike de estructura antes del metamodelo completo; registrar build, resultado y límites |
+| API y herramientas cambian entre versiones | Fijar build estable, comparar sellos de skills con IDE e inspeccionar herramientas documentadas |
+| Tabla y edición de expresiones complejas | Spike de `CellModel_Table`/`QueryFunction_TableModel`; iniciar con paréntesis explícitos y verificar edición real de filas y celdas |
+| Conteo académico de conceptos y tipos auxiliares | Mantener 14 conceptos de dominio; marcar explícitamente tipos auxiliares como técnicos y confirmar que no alteren el conteo evaluado |
+| Propiedades primitivas y valores predeterminados | Verificar si MPS distingue ausencia de cero/false; definir semántica por discriminante y no inferir nulidad |
+| Literal con estado dependiente del discriminante | Mostrar solo el campo activo, ignorar campos inactivos, validar referencia enum y probar limpieza de inactivos |
+| Identidad nominal de enums | Usar identidad del atributo en el tipo y snapshot; probar enums distintos con etiquetas iguales |
 | Explosión combinatoria | Enumeración perezosa, límites, métricas, no prometer verificación de dominios arbitrarios |
 | Conflicto entre análisis y generación | Distinguir estático inválido de lógico inconsistente; generar reportes negativos para modelos bien tipados |
 | Identidad de enums y scope | Identidad de nodo/atributo en AST y snapshot; pruebas de etiquetas iguales |
-| Dependencias entre lenguaje y reasoner | Núcleo independiente, adaptador separado y dependencias unidireccionales |
-| Modelos inválidos impiden build ordinario | Fixtures aislados y tests con errores esperados; documentar generación selectiva |
+| Dependencias entre lenguaje, adaptador y generador | Núcleo independiente y dependencias unidireccionales; revisar el grafo real de módulos con MCP |
+| Modelos inválidos afectan compilación ordinaria | Mantenerlos visibles en Sandbox e investigar configuración reproducible de aislamiento |
+| Ejecución del razonador bloquea interfaz | Acción explícita y snapshot inmutable; comprobar ejecución en background y cancelación; no inferirlo de `updateInBackground` |
 | Tiempo insuficiente | Completar P0 primero; P1 incremental; P2 fuera de entrega mínima |
 | Falta de acceso a MCP local | No editar XML como reemplazo; operación manual en MPS si hace falta |
 
-Pendiente de confirmar: número e identidad de integrantes, fechas de hitos, versión/build exactos de MPS y Codex, instalación real, endpoint MCP y permisos, ruta y remoto Git, representación exacta de tipos/editores según versión, integración de acciones y generación, límites medidos y alcance P1 definitivo. No se conocen resultados de compilación ni tests.
+Confirmado por MCP: proyecto abierto, MPS 2026.2 build 262.11879.701, cero módulos/dependencias de proyecto, skills con el mismo build, disponibilidad de `jetbrains.mps.lang.editor.table` (`CellModel_Table`, `QueryFunction_TableModel`) y `jetbrains.mps.lang.test`. Pendiente de prototipo: metamodelo SortingDSL, cardinalidades mínimas en edición, tipos auxiliares y nominalidad `Enum(A)`, campos primitivos por defecto, edición tabular de filas/celdas, reglas concretas de scope/typesystem, aislamiento de fixtures inválidos, grafo de dependencias, integración Generator/TextGen, ejecución en background y límites medidos. No se han ejecutado builds ni tests del proyecto.
 
 ## 17. Referencias y fuentes
 
@@ -906,4 +914,4 @@ Las fórmulas, algoritmos y casos esperados de este documento se derivan del dis
 
 ---
 
-**Próxima acción:** instalar una versión estable de JetBrains MPS compatible con Projectional Agent Toolkit, crear el proyecto, configurar Codex local y verificar MCP. No comenzar la implementación completa hasta validar ese entorno. Este Markdown debe acompañar el repositorio y actualizarse conforme se tomen decisiones o se obtengan evidencias reales.
+**Próximo paso cuando se autorice Sprint 2:** ejecutar primero el spike estructural y el spike de editor tabular definidos en §13.1. No crear todavía el metamodelo completo. Actualizar este documento con evidencia de prototipo y mantener claramente separadas las capacidades confirmadas, las propuestas y las funcionalidades efectivamente implementadas.
