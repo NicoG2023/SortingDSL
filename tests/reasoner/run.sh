@@ -14,8 +14,10 @@ fi
 
 javac --release 21 -cp "$classes_dir" -d "$test_classes" \
   "$repo_root/tests/reasoner/ReasonerDomainHarness.java" \
-  "$repo_root/tests/reasoner/SortingSystemSnapshotHarness.java"
+  "$repo_root/tests/reasoner/SortingSystemSnapshotHarness.java" \
+  "$repo_root/tests/reasoner/ReasonerIncrement42Harness.java"
 
 classpath="$test_classes:$classes_dir"
 java -cp "$classpath" ReasonerDomainHarness
 java -cp "$classpath" SortingSystemSnapshotHarness
+java -cp "$classpath" ReasonerIncrement42Harness
