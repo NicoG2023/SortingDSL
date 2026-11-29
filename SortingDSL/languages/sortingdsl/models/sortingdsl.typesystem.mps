@@ -124,6 +124,21 @@
       </concept>
     </language>
     <language id="7866978e-a0f0-4cc7-81bc-4d213d9375e1" name="jetbrains.mps.lang.smodel">
+      <concept id="4705942098322609812" name="jetbrains.mps.lang.smodel.structure.EnumMember_IsOperation" flags="ng" index="21noJN">
+        <child id="4705942098322609813" name="member" index="21noJM" />
+      </concept>
+      <concept id="4705942098322467729" name="jetbrains.mps.lang.smodel.structure.EnumMemberReference" flags="ng" index="21nZrQ">
+        <reference id="4705942098322467736" name="decl" index="21nZrZ" />
+      </concept>
+      <concept id="1204851882688" name="jetbrains.mps.lang.smodel.structure.LinkRefQualifier" flags="ng" index="26LbJo">
+        <reference id="1204851882689" name="link" index="26LbJp" />
+      </concept>
+      <concept id="3609773094169249792" name="jetbrains.mps.lang.smodel.structure.Node_GetReferenceOperation" flags="nn" index="37Cfm0">
+        <child id="3609773094169252180" name="linkQualifier" index="37CeNk" />
+      </concept>
+      <concept id="5168775467716640652" name="jetbrains.mps.lang.smodel.structure.OperationParm_LinkQualifier" flags="ng" index="1aIX9F">
+        <child id="5168775467716640653" name="linkQualifier" index="1aIX9E" />
+      </concept>
       <concept id="1138056022639" name="jetbrains.mps.lang.smodel.structure.SPropertyAccess" flags="nn" index="3TrcHB">
         <reference id="1138056395725" name="property" index="3TsBF5" />
       </concept>
@@ -860,6 +875,59 @@
             </node>
             <node concept="1YBJjd" id="6AhciV5U1GK" role="1urrMF">
               <ref role="1YBMHb" node="6AhciV5U1_B" resolve="declaration" />
+            </node>
+          </node>
+        </node>
+      </node>
+    </node>
+  </node>
+  <node concept="18kY7G" id="6AhciV5WOHz">
+    <property role="TrG5h" value="CheckEnumLiteralValue" />
+    <node concept="1YaCAy" id="6AhciV5WOH$" role="1YuTPh">
+      <property role="TrG5h" value="literal" />
+      <ref role="1YaFvo" to="s7x:4ReOe_jzW78" resolve="Literal" />
+    </node>
+    <node concept="3clFbS" id="6AhciV5WOH_" role="18ibNy">
+      <node concept="3clFbJ" id="6AhciV5WOHA" role="3cqZAp">
+        <node concept="1Wc70l" id="6AhciV5WOHW" role="3clFbw">
+          <node concept="2OqwBi" id="6AhciV5WOHX" role="3uHU7B">
+            <node concept="2OqwBi" id="6AhciV5WOHY" role="2Oq$k0">
+              <node concept="1YBJjd" id="6AhciV5WOHZ" role="2Oq$k0">
+                <ref role="1YBMHb" node="6AhciV5WOH$" resolve="literal" />
+              </node>
+              <node concept="3TrcHB" id="6AhciV5WOI0" role="2OqNvi">
+                <ref role="3TsBF5" to="s7x:4ReOe_jzW7j" resolve="kind" />
+              </node>
+            </node>
+            <node concept="21noJN" id="6AhciV5WOI1" role="2OqNvi">
+              <node concept="21nZrQ" id="6AhciV5WOI2" role="21noJM">
+                <ref role="21nZrZ" to="s7x:4ReOe_jzW6Y" resolve="ENUM" />
+              </node>
+            </node>
+          </node>
+          <node concept="3clFbC" id="6AhciV5WOI3" role="3uHU7w">
+            <node concept="2OqwBi" id="6AhciV5WOI4" role="3uHU7B">
+              <node concept="1YBJjd" id="6AhciV5WOI5" role="2Oq$k0">
+                <ref role="1YBMHb" node="6AhciV5WOH$" resolve="literal" />
+              </node>
+              <node concept="37Cfm0" id="6AhciV5WOI6" role="2OqNvi">
+                <node concept="1aIX9F" id="6AhciV5WOI7" role="37CeNk">
+                  <node concept="26LbJo" id="6AhciV5WOI8" role="1aIX9E">
+                    <ref role="26LbJp" to="s7x:4ReOe_jCz$n" resolve="enumValue" />
+                  </node>
+                </node>
+              </node>
+            </node>
+            <node concept="10Nm6u" id="6AhciV5WOI9" role="3uHU7w" />
+          </node>
+        </node>
+        <node concept="3clFbS" id="6AhciV5WOHI" role="3clFbx">
+          <node concept="2MkqsV" id="6AhciV5WOHJ" role="3cqZAp">
+            <node concept="Xl_RD" id="6AhciV5WOHK" role="2MkJ7o">
+              <property role="Xl_RC" value="Enum literal requires a value" />
+            </node>
+            <node concept="1YBJjd" id="6AhciV5WOHL" role="1urrMF">
+              <ref role="1YBMHb" node="6AhciV5WOH$" resolve="literal" />
             </node>
           </node>
         </node>
