@@ -24,6 +24,7 @@
         <property id="6714410169261853888" name="conceptId" index="EcuMT" />
         <property id="4628067390765907488" name="conceptShortDescription" index="R4oN_" />
         <property id="4628067390765956802" name="abstract" index="R5$K7" />
+        <property id="5092175715804935370" name="conceptAlias" index="34LRSv" />
         <child id="1071489727083" name="linkDeclaration" index="1TKVEi" />
         <child id="1071489727084" name="propertyDeclaration" index="1TKVEl" />
       </concept>
@@ -190,6 +191,11 @@
       <property role="TrG5h" value="booleanValue" />
       <ref role="AX2Wp" to="tpck:fKAQMTB" resolve="boolean" />
     </node>
+    <node concept="1TJgyj" id="4ReOe_jCz$n" role="1TKVEi">
+      <property role="IQ2ns" value="5606648286671943959" />
+      <property role="20kJfa" value="enumValue" />
+      <ref role="20lvS9" node="4ReOe_jBXSO" resolve="EnumValue" />
+    </node>
   </node>
   <node concept="1TIwiD" id="4ReOe_jBXSM">
     <property role="EcuMT" value="5606648286671789618" />
@@ -227,6 +233,122 @@
     <ref role="1TJDcQ" to="tpck:gw2VY9q" resolve="BaseConcept" />
     <node concept="PrWs8" id="4ReOe_jBXSS" role="PzmwI">
       <ref role="PrY4T" to="tpck:h0TrEE$" resolve="INamedConcept" />
+    </node>
+  </node>
+  <node concept="25R3W" id="4ReOe_jCyWS">
+    <property role="3F6X1D" value="5606648286671941432" />
+    <property role="TrG5h" value="ComparisonOperator" />
+    <ref role="1H5jkz" node="4ReOe_jCyWU" resolve="EQ" />
+    <node concept="25R33" id="4ReOe_jCyWU" role="25R1y">
+      <property role="3tVfz5" value="7245473368422160120" />
+      <property role="TrG5h" value="EQ" />
+      <property role="1L1pqM" value="==" />
+    </node>
+    <node concept="25R33" id="4ReOe_jCyWV" role="25R1y">
+      <property role="3tVfz5" value="1844961585056768821" />
+      <property role="TrG5h" value="NE" />
+      <property role="1L1pqM" value="!=" />
+    </node>
+    <node concept="25R33" id="4ReOe_jCyWW" role="25R1y">
+      <property role="3tVfz5" value="1102722016801934655" />
+      <property role="TrG5h" value="LT" />
+      <property role="1L1pqM" value="&lt;" />
+    </node>
+    <node concept="25R33" id="4ReOe_jCyWX" role="25R1y">
+      <property role="3tVfz5" value="3621019134162680409" />
+      <property role="TrG5h" value="LE" />
+      <property role="1L1pqM" value="&lt;=" />
+    </node>
+    <node concept="25R33" id="4ReOe_jCyWY" role="25R1y">
+      <property role="3tVfz5" value="3100767005931366888" />
+      <property role="TrG5h" value="GT" />
+      <property role="1L1pqM" value="&gt;" />
+    </node>
+    <node concept="25R33" id="4ReOe_jCyWZ" role="25R1y">
+      <property role="3tVfz5" value="7631984521225835938" />
+      <property role="TrG5h" value="GE" />
+      <property role="1L1pqM" value="&gt;=" />
+    </node>
+  </node>
+  <node concept="25R3W" id="4ReOe_jCyX2">
+    <property role="3F6X1D" value="5606648286671941442" />
+    <property role="TrG5h" value="LogicalOperator" />
+    <ref role="1H5jkz" node="4ReOe_jCyX4" resolve="AND" />
+    <node concept="25R33" id="4ReOe_jCyX4" role="25R1y">
+      <property role="3tVfz5" value="3864642129343499604" />
+      <property role="TrG5h" value="AND" />
+      <property role="1L1pqM" value="AND" />
+    </node>
+    <node concept="25R33" id="4ReOe_jCyX5" role="25R1y">
+      <property role="3tVfz5" value="8551208487603904136" />
+      <property role="TrG5h" value="OR" />
+      <property role="1L1pqM" value="OR" />
+    </node>
+  </node>
+  <node concept="1TIwiD" id="4ReOe_jCyX8">
+    <property role="EcuMT" value="5606648286671941448" />
+    <property role="TrG5h" value="ComparisonExpression" />
+    <property role="34LRSv" value="compare" />
+    <property role="R4oN_" value="Comparison between two expressions." />
+    <ref role="1TJDcQ" node="4ReOe_jzW76" resolve="Expression" />
+    <node concept="1TJgyi" id="4ReOe_jCyXb" role="1TKVEl">
+      <property role="IQ2nx" value="5606648286671941451" />
+      <property role="TrG5h" value="operator" />
+      <ref role="AX2Wp" node="4ReOe_jCyWS" resolve="ComparisonOperator" />
+    </node>
+    <node concept="1TJgyj" id="4ReOe_jCyXc" role="1TKVEi">
+      <property role="IQ2ns" value="5606648286671941452" />
+      <property role="20kJfa" value="left" />
+      <property role="20lmBu" value="fLJjDmT/aggregation" />
+      <property role="20lbJX" value="fLJekj4/_1" />
+      <ref role="20lvS9" node="4ReOe_jzW76" resolve="Expression" />
+    </node>
+    <node concept="1TJgyj" id="4ReOe_jCyXd" role="1TKVEi">
+      <property role="IQ2ns" value="5606648286671941453" />
+      <property role="20kJfa" value="right" />
+      <property role="20lmBu" value="fLJjDmT/aggregation" />
+      <property role="20lbJX" value="fLJekj4/_1" />
+      <ref role="20lvS9" node="4ReOe_jzW76" resolve="Expression" />
+    </node>
+  </node>
+  <node concept="1TIwiD" id="4ReOe_jCyX9">
+    <property role="EcuMT" value="5606648286671941449" />
+    <property role="TrG5h" value="LogicalExpression" />
+    <property role="34LRSv" value="logical" />
+    <property role="R4oN_" value="Logical combination of two expressions." />
+    <ref role="1TJDcQ" node="4ReOe_jzW76" resolve="Expression" />
+    <node concept="1TJgyi" id="4ReOe_jCyXe" role="1TKVEl">
+      <property role="IQ2nx" value="5606648286671941454" />
+      <property role="TrG5h" value="operator" />
+      <ref role="AX2Wp" node="4ReOe_jCyX2" resolve="LogicalOperator" />
+    </node>
+    <node concept="1TJgyj" id="4ReOe_jCyXf" role="1TKVEi">
+      <property role="IQ2ns" value="5606648286671941455" />
+      <property role="20kJfa" value="left" />
+      <property role="20lmBu" value="fLJjDmT/aggregation" />
+      <property role="20lbJX" value="fLJekj4/_1" />
+      <ref role="20lvS9" node="4ReOe_jzW76" resolve="Expression" />
+    </node>
+    <node concept="1TJgyj" id="4ReOe_jCyXg" role="1TKVEi">
+      <property role="IQ2ns" value="5606648286671941456" />
+      <property role="20kJfa" value="right" />
+      <property role="20lmBu" value="fLJjDmT/aggregation" />
+      <property role="20lbJX" value="fLJekj4/_1" />
+      <ref role="20lvS9" node="4ReOe_jzW76" resolve="Expression" />
+    </node>
+  </node>
+  <node concept="1TIwiD" id="4ReOe_jCyXa">
+    <property role="EcuMT" value="5606648286671941450" />
+    <property role="TrG5h" value="NotExpression" />
+    <property role="34LRSv" value="not" />
+    <property role="R4oN_" value="Negation of an expression." />
+    <ref role="1TJDcQ" node="4ReOe_jzW76" resolve="Expression" />
+    <node concept="1TJgyj" id="4ReOe_jCyXh" role="1TKVEi">
+      <property role="IQ2ns" value="5606648286671941457" />
+      <property role="20kJfa" value="operand" />
+      <property role="20lmBu" value="fLJjDmT/aggregation" />
+      <property role="20lbJX" value="fLJekj4/_1" />
+      <ref role="20lvS9" node="4ReOe_jzW76" resolve="Expression" />
     </node>
   </node>
 </model>
