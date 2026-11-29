@@ -1,0 +1,33 @@
+# JetBrains MPS generated output
+**/source_gen/
+**/source_gen.caches/
+**/source_gen_append/
+**/classes_gen/
+**/test_gen/
+**/test_gen.caches/
+**/lib_gen/
+
+# IDE and workspace state
+**/.mps/workspace.xml
+**/.idea/workspace.xml
+**/.idea/tasks.xml
+**/.idea/usage.statistics.xml
+**/.idea/shelf/
+**/.idea/dictionaries/
+**/.idea/httpRequests/
+**/*.iml
+
+# Logs, caches, compiled files, and temporary output
+*.log
+*.class
+*.pyc
+__pycache__/
+.cache/
+tmp/
+temp/
+
+# Personal and operating-system files
+.DS_Store
+Thumbs.db
+.env
+.env.*
