@@ -54,3 +54,20 @@ La biblioteca vendorizada se encuentra en `SortingDSL/lib/mps-extensions`, enlaz
 - El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
 
 Consulta [docs/typesystem-sprint-3.md](docs/typesystem-sprint-3.md) para la evidencia del Typesystem y [docs/hito2/validacion.md](docs/hito2/validacion.md) para la matriz de requisitos, los resultados de MCP y las limitaciones.
+
+### Primera compilación desde una clonación limpia
+
+Al abrir SortingDSL por primera vez, MPS puede mostrar errores como `concept is not found`, `Can't find language: sortingdsl` o `No runtime information for language sortingdsl`, debido a que el runtime del lenguaje todavía no ha sido generado.
+
+Para inicializar el lenguaje:
+
+1. Abrir el proyecto `SortingDSL` en JetBrains MPS 2026.2.
+2. Acceder a **File → Settings → Build, Execution, Deployment → Generator**.
+3. Desactivar temporalmente **Check models for errors before generation**.
+4. Seleccionar el módulo de lenguaje `sortingdsl` y ejecutar **Rebuild Language**.
+5. Una vez generado correctamente el lenguaje, reactivar la opción de validación previa.
+6. Verificar los ejemplos de Sandbox.
+
+Los ejemplos de `sortingdsl.sandbox.invalid` contienen errores semánticos intencionales y se utilizan para demostrar las capacidades de validación del lenguaje.
+
+No es necesario instalar bibliotecas externas adicionales, ya que las dependencias de Cell Layout están incluidas en el repositorio.
