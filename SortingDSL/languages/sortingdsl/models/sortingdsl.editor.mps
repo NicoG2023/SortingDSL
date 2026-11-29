@@ -6,6 +6,7 @@
     <use id="aee9cad2-acd4-4608-aef2-0004f6a1cdbd" name="jetbrains.mps.lang.actions" version="4" />
     <use id="7866978e-a0f0-4cc7-81bc-4d213d9375e1" name="jetbrains.mps.lang.smodel" version="19" />
     <use id="f3061a53-9226-4cc5-a443-f952ceaf5816" name="jetbrains.mps.baseLanguage" version="12" />
+    <use id="1919c723-b60b-4592-9318-9ce96d91da44" name="de.itemis.mps.editor.celllayout" version="0" />
     <devkit ref="fbc25dd2-5da4-483a-8b19-70928e1b62d7(jetbrains.mps.devkit.general-purpose)" />
   </languages>
   <imports>
@@ -34,7 +35,6 @@
       <concept id="1080736578640" name="jetbrains.mps.lang.editor.structure.BaseEditorComponent" flags="ig" index="2wURMF">
         <child id="1080736633877" name="cellModel" index="2wV5jI" />
       </concept>
-      <concept id="1239814640496" name="jetbrains.mps.lang.editor.structure.CellLayout_VerticalGrid" flags="nn" index="2EHx9g" />
       <concept id="1186403694788" name="jetbrains.mps.lang.editor.structure.ColorStyleClassItem" flags="ln" index="VaVBg">
         <property id="1186403713874" name="color" index="Vb096" />
       </concept>
@@ -121,6 +121,10 @@
       </concept>
       <concept id="1073239437375" name="jetbrains.mps.baseLanguage.structure.NotEqualsExpression" flags="nn" index="3y3z36" />
       <concept id="1080120340718" name="jetbrains.mps.baseLanguage.structure.AndExpression" flags="nn" index="1Wc70l" />
+    </language>
+    <language id="1919c723-b60b-4592-9318-9ce96d91da44" name="de.itemis.mps.editor.celllayout">
+      <concept id="4159435463404697501" name="de.itemis.mps.editor.celllayout.structure.GridLayoutWithFlattenSupport" flags="ng" index="nRRWp" />
+      <concept id="9000758320091481718" name="de.itemis.mps.editor.celllayout.structure.GridLayoutFlattenStyle" flags="lg" index="1QQdxR" />
     </language>
     <language id="7866978e-a0f0-4cc7-81bc-4d213d9375e1" name="jetbrains.mps.lang.smodel">
       <concept id="1177026924588" name="jetbrains.mps.lang.smodel.structure.RefConcept_Reference" flags="nn" index="chp4Y">
@@ -245,7 +249,7 @@
         </node>
         <node concept="3EZMnI" id="4ReOe_jAyZt" role="3EZMnx">
           <node concept="VPM3Z" id="4ReOe_jAyZu" role="3F10Kt" />
-          <node concept="2EHx9g" id="4ReOe_jB3W$" role="2iSdaV" />
+          <node concept="nRRWp" id="28zo0V0D6aM" role="2iSdaV" />
           <node concept="3EZMnI" id="4ReOe_jAqKz" role="3EZMnx">
             <node concept="VPM3Z" id="4ReOe_jAqK$" role="3F10Kt" />
             <node concept="2iRfu4" id="4ReOe_jAqKA" role="2iSdaV" />
@@ -273,10 +277,16 @@
                 <property role="Vbekb" value="g1_k_vY/BOLD" />
               </node>
             </node>
+            <node concept="1QQdxR" id="28zo0V0D6aP" role="3F10Kt">
+              <property role="VOm3f" value="true" />
+            </node>
           </node>
           <node concept="3F2HdR" id="4ReOe_j$tNk" role="3EZMnx">
             <ref role="1NtTu8" to="s7x:4ReOe_jzW7b" resolve="rules" />
             <node concept="2iRkQZ" id="4ReOe_jIp85" role="2czzBx" />
+            <node concept="1QQdxR" id="28zo0V0D6aS" role="3F10Kt">
+              <property role="VOm3f" value="true" />
+            </node>
           </node>
         </node>
         <node concept="3F0ifn" id="4ReOe_j$tNq" role="3EZMnx">
@@ -351,6 +361,9 @@
         <node concept="VechU" id="4ReOe_jIFup" role="3F10Kt">
           <property role="Vb096" value="g1_qVrt/darkMagenta" />
         </node>
+      </node>
+      <node concept="1QQdxR" id="28zo0V0D6aV" role="3F10Kt">
+        <property role="VOm3f" value="true" />
       </node>
     </node>
   </node>
