@@ -2,9 +2,11 @@
 
 ## Alcance y módulos
 
-Los incrementos 4.1–4.3 implementan un núcleo Java independiente de MPS, un adaptador MPS separado y un razonador exhaustivo por enumeración finita. El núcleo está en `SortingDSL/solutions/sortingdsl.reasoner`, modelo `sortingdsl.reasoner.core`; el adaptador vive en `SortingDSL/solutions/sortingdsl.reasoner.adapter`, modelo `sortingdsl.reasoner.adapter`. El núcleo no importa MPS ni conserva nodos `SNode`. El adaptador extrae el AST vivo y construye un `SortingSystemSnapshot` inmutable. No se modificaron Structure, Editor, Constraints, Typesystem ni Sandbox.
+Los incrementos 4.1–4.4 implementan un núcleo Java independiente de MPS, un adaptador MPS separado, un razonador exhaustivo por enumeración finita y una interfaz gráfica nativa. El núcleo está en `SortingDSL/solutions/sortingdsl.reasoner`, modelo `sortingdsl.reasoner.core`; el adaptador vive en `SortingDSL/solutions/sortingdsl.reasoner.adapter`, modelo `sortingdsl.reasoner.adapter`; la integración visual está aislada en `SortingDSL/solutions/sortingdsl.reasoner.ui`, con modelos `sortingdsl.reasoner.ui` y `sortingdsl.reasoner.ui.plugin`. La UI depende del adaptador y del núcleo; ni el núcleo ni el adaptador dependen de la UI. El núcleo no importa MPS ni conserva nodos `SNode`. El adaptador extrae el AST vivo y construye un `SortingSystemSnapshot` inmutable. No se modificaron Structure, Editor, Constraints, Typesystem ni Sandbox.
 
 El núcleo contiene 19 raíces: las 12 originales y siete componentes semánticos incorporados en 4.1–4.3. El adaptador tiene tres clases: `SortingSystemMpsAdapter`, `SortingSystemAdapterChecks` y `SortingSystemReasonerChecks`. El primero valida que haya acceso de lectura al repositorio, extrae dominios, atributos, zonas, reglas, destinos y árboles de expresiones y delega la validación semántica al snapshot. Las dos últimas clases son helpers ejecutables desde MPS Console; no son fixtures ni reemplazan el AST.
+
+La integración gráfica define la acción `AnalyzeSortingSystem` (etiqueta visible **Analizar sistema de clasificación**) y el grupo `SortingSystemActions`, contribuidos al menú de nodos del árbol y al menú contextual del editor. `SortingReasonerWindow` usa un `JFrame` no modal para permitir maximización/restauración nativas, tamaño inicial limitado al área útil disponible y el ciclo de vida del proyecto MPS. Ofrece las seis pestañas descritas en [la guía de usuario](user-guide.md): tablas Swing con encabezados y tooltips para IDs internos, barras de distribución exclusiva por zona y una matriz de solapamientos indexada en ambas direcciones. La simulación construye controles desde los atributos del snapshot y un `DocumentListener` invalida resultados al editar texto. El acceso a `SNode` ocurre bajo `requiredAccess=read`: se localiza el `SortingSystem` contenedor y el adaptador captura el snapshot dentro de una acción de lectura. El análisis opera solo sobre el snapshot, en un hilo de trabajo sin retener el acceso al repositorio. La actualización de Swing vuelve al event dispatch thread. La cancelación usa el soporte cooperativo existente del razonador. Un contador de generación impide que una ejecución anterior sobrescriba una nueva; el cierre solicita cancelación y descarta las actualizaciones tardías. La cabecera de resultados identifica el snapshot capturado al iniciar.
 
 ## Componentes del núcleo
 
@@ -25,19 +27,19 @@ Los IDs de atributos, zonas, reglas y valores enum son IDs persistentes, no nomb
 
 Sea `U` el producto cartesiano de los dominios declarados; `N = |U|` se calcula exactamente con `BigInteger`. Para cada regla `rᵢ = (φᵢ,zᵢ)`, sea `M(x) = {i | φᵢ(x)}` y `F(x) = {zᵢ | i ∈ M(x)}`. `F(x)` es un conjunto: varias reglas satisfechas hacia la misma zona aportan una sola zona.
 
-El análisis cuenta la partición:
+Sea `E ⊆ U` el conjunto de asignaciones efectivamente exploradas hasta el motivo de terminación. El análisis cuenta la partición observada:
 
-- `U₀ = {x ∈ U : |F(x)| = 0}`: sin clasificación.
-- `U₁ = {x ∈ U : |F(x)| = 1}`: clasificación única.
-- `Uₘ = {x ∈ U : |F(x)| > 1}`: conflicto entre destinos.
+- `E₀ = {x ∈ E : \|F(x)\| = 0}`: sin clasificación.
+- `E₁ = {x ∈ E : \|F(x)\| = 1}`: clasificación única.
+- `Eₘ = {x ∈ E : \|F(x)\| > 1}`: conflicto entre destinos.
 
-Por tanto, `exploradas = |U₀| + |U₁| + |Uₘ|` y `cubiertas = |U₁| + |Uₘ|`. Se comprueban en el harness. Las propiedades son:
+Por tanto, `exploradas = |E₀| + |E₁| + |Eₘ|` y `cubiertas = |E₁| + |Eₘ|`. Estos invariantes describen la muestra explorada, incluso si `E ≠ U`; se comprueban en el harness. Las propiedades universales se definen sobre `U`:
 
 | Propiedad | Definición | Contraejemplo |
 |---|---|---|
-| Cobertura | `∀x ∈ U: |F(x)| ≥ 1` | `F(x) = ∅` |
-| Consistencia | `∀x ∈ U: |F(x)| ≤ 1` | Dos o más zonas distintas en `F(x)`. |
-| Determinismo total | `∀x ∈ U: |F(x)| = 1` | Cualquier `x` sin cobertura o con conflicto. |
+| Cobertura | `∀x ∈ U: \|F(x)\| ≥ 1` | `F(x) = ∅` |
+| Consistencia | `∀x ∈ U: \|F(x)\| ≤ 1` | Dos o más zonas distintas en `F(x)`. |
+| Determinismo total | `∀x ∈ U: \|F(x)\| = 1` | Cualquier `x` sin cobertura o con conflicto. |
 
 Cada propiedad informa `PROVEN`, `REFUTED` o `UNKNOWN`. Un testigo encontrado refuta de inmediato su propiedad aunque la búsqueda sea parcial. Solo `COMPLETE` sin testigos prueba una propiedad universal; una exploración parcial sin testigo deja el estado `UNKNOWN`. Determinismo total queda refutado si falta cobertura o hay conflicto.
 
@@ -50,7 +52,7 @@ Cada propiedad informa `PROVEN`, `REFUTED` o `UNKNOWN`. Un testigo encontrado re
 - Presupuesto cero: no se explora ninguna tupla; el resultado es parcial salvo que el iterador ya esté vacío. Las propiedades sin refutación quedan `UNKNOWN`.
 - Presupuesto negativo: se rechaza al crear `Options` con `IllegalArgumentException`.
 - Presupuesto menor que `N`: se exploran exactamente ese número de asignaciones; una refutación ya hallada se conserva, y la ausencia de testigos no prueba propiedades.
-- Presupuesto igual o superior a `N`: la iteración termina normalmente y el resultado es `COMPLETE`. El motor no usa `int` ni `long` para cardinalidad o presupuesto.
+- Presupuesto igual o superior a `N`: permite completar la iteración, pero no obliga a consumirlo: la cancelación o el límite temporal pueden terminar antes. Solo una iteración exhaustiva sin interrupción produce `COMPLETE`. El motor no usa `int` ni `long` para cardinalidad o presupuesto.
 - `Options.exhaustive(snapshot)`: fija el presupuesto en la cardinalidad exacta del snapshot, incluso si supera `Long.MAX_VALUE`.
 - Límite de testigos cero: no almacena testigos, pero mantiene los contadores y estados. Un límite positivo guarda solo los primeros testigos en orden de enumeración.
 - Límite temporal cero: deshabilita el plazo. Uno positivo requiere una unidad explícita. Cancelación y plazo producen estados incompletos distintos; la evaluación no los convierte en éxito.
@@ -74,9 +76,9 @@ La matriz de solapamiento se puede desactivar mediante opciones; por omisión es
 
 ## Complejidad y espacio
 
-Sean `N` la cardinalidad del universo, `k` el número de atributos, `L` el total de nodos en los árboles de condición de todas las reglas, `r` el número de reglas, `z` el número de zonas, `B` el límite de testigos por tipo y `q` el número de pares de reglas con conflictos observados.
+Sean `N` la cardinalidad del universo, `k` el número de atributos, `L` el total de nodos en los árboles de condición de todas las reglas, `r` el número de reglas, `z` el número de zonas, `B` el límite de testigos por tipo y `q` el número de pares de reglas con conflictos observados. Se abstraen como costo constante los accesos a mapas por ID, operaciones aritméticas sobre contadores de tamaño acotado y la comparación de un valor de dominio; las expresiones booleanas se recorren con cortocircuito, por lo que `L` es una cota por asignación y no un costo mínimo.
 
-El iterador usa `O(k)` memoria de cursor; materializar y validar una asignación cuesta `O(k)` más las comprobaciones de pertenencia de enums. Evaluar todas las reglas cuesta `O(L+r)` por tupla, según el acceso por IDs y el recorrido de árboles. El agregado de contribución única por destino y la matriz de pares pueden recorrer pares de reglas en el peor caso `O(r²)` por tupla. Así, el límite temporal real es `O(N·(k + L + r²))` con la matriz P1 habilitada; los límites inferiores dependen de reglas y zonas activas. Sin matriz, el recorrido de pares de conflicto desaparece, pero el cálculo de contribuciones de redundancia sigue teniendo un peor caso cuadrático. El producto `N` puede crecer exponencialmente con el número de atributos y cardinalidades.
+El iterador usa `O(k)` memoria de cursor; materializar y validar una asignación cuesta `O(k)` más las comprobaciones de pertenencia de enums. Evaluar todas las reglas cuesta como máximo `O(L+r)` por tupla, bajo las abstracciones indicadas. El agregado de contribución única por destino y la matriz de pares pueden recorrer pares de reglas en el peor caso `O(r²)` por tupla. Así, la cota temporal es `O(N·(k + L + r²))` con la matriz P1 habilitada; los límites inferiores dependen de reglas y zonas activas. Sin matriz, el recorrido de pares de conflicto desaparece, pero el cálculo de contribuciones de redundancia sigue teniendo una cota cuadrática. El producto `N` puede crecer exponencialmente con el número de atributos y cardinalidades.
 
 El espacio adicional por encima del snapshot es `O(k + r + z + r² + B·(k+r) + q·k)`: cursor/asignación actual, contadores y acumuladores, pares de la matriz, testigos globales acotados y un testigo por par conflictivo observado. No se guarda `U` ni cada asignación. El snapshot y los árboles de expresiones ocupan espacio proporcional a sus declaraciones y nodos `L`; esa memoria de entrada no depende del recorrido.
 
@@ -117,12 +119,25 @@ El comando inspecciona todos los nodos `SortingSystem` del proyecto; adapta y an
 
 ## Verificación MPS registrada
 
-Con MPS 2026.2 build `262.11879.701`: checker del núcleo (19 raíces), adaptador (3 raíces), lenguaje (52 raíces) y Sandbox válido (4 raíces), todos con cero errores y advertencias. Sandbox inválido conserva los errores previstos (5/4/4, cero advertencias). Se ejecutaron Make de núcleo, adaptador y proyecto completo con `rebuild=true`; los tres terminaron con `Make successful`, `runtimeReady=true`, y el Make completo reportó cero migraciones pendientes. Se volvió a ejecutar `./tests/reasoner/run.sh` después del Make completo; los 124 casos pasaron. `git diff --check` quedó limpio.
+Con MPS 2026.2 build `262.11879.701`, el checker reportó cero errores en el núcleo (19 raíces), el adaptador (3 raíces), la UI (1 clase Java) y el plugin UI (acción, grupo y descriptor); las 52 raíces del lenguaje también pasaron sin errores. La UI conserva siete advertencias informativas del checker Java (campos que podrían ser locales, un campo `Project` no usado, una posible nulabilidad y un método auxiliar sin uso); no impiden compilación. El Sandbox inválido conserva sus diagnósticos intencionales.
+
+En esta sesión se hizo `rebuild=true` de núcleo, adaptador, UI y lenguaje, y después de todo el proyecto. Los cinco Make terminaron con `Make successful` y `runtimeReady=true`; los Make de lenguaje/proyecto reportaron cero migraciones pendientes. `./tests/reasoner/run.sh` pasó 124/124 pruebas. También se volvió a ejecutar en MPS Console `SortingSystemReasonerChecks.verifyAll` sobre los AST reales: los cuatro sistemas válidos reprodujeron la tabla anterior y los tres inválidos fueron rechazados antes del razonamiento. Esta comprobación cubre el adaptador y el razonador sobre los modelos reales; no constituye una prueba visual de Swing.
+
+### Incidencia de disponibilidad de la acción (MPS 2026.2)
+
+Durante la aceptación manual se comprobó que `Analyze Sorting System` no aparecía en los menús. Checker y Make no detectaron el problema porque la acción y su grupo sí estaban modelados y generados. Primero se corrigió mediante MCP el facet Java de `sortingdsl.reasoner.ui`, que tenía desactivada la contribución de extensiones al IDE (`ext=no`), a `ext=yes`, equivalente a **Regular MPS module contributing extensions to MPS**. El reinicio solicitado confirmó que el facet activo y el persistido eran correctos, pero la acción aún no se registraba.
+
+La causa restante era que faltaba un root `StandalonePluginDescriptor` en `sortingdsl.reasoner.ui.plugin`. La solución funcional de MPS `jetbrains.mps.lang.structure.pluginSolution` contiene uno incluso con el nombre convencional `<solution>.plugin`; el suyo no establece propiedades. Se añadió mediante MCP con la misma configuración vacía. El modelo usa `jetbrains.mps.lang.plugin` y `jetbrains.mps.lang.plugin.standalone`; su nombre y las dependencias ya eran correctos. No se estableció `needInitConfig`: el modelo conserva la convención de nombre y el plugin de referencia tampoco configura esa propiedad.
+
+Después de añadir el descriptor, `sortingdsl.reasoner.ui` se reconstruyó con `rebuild=true` y Reload All terminó correctamente. En la instancia reiniciada, MPS `ClassLoaderManager` cargó `AnalyzeSortingSystem_Action` y `SortingSystemActions_ActionGroup` desde el classloader específico del módulo (`MPS Module CL s.reasoner.ui…`), no mediante el classloader de contexto. `ActionManager.getAction` devolvió ambos identificadores generados. La inspección de hijos reales confirmó `SortingSystemActions` dentro del anchor `NodeActions_ActionGroupnewActions` y dentro de `EditorPopup_ActionGroupnew`; son los grupos/anchors contextuales usados por MPS 2026.2. El `EditorPopup` modelado es un grupo de plugin XML cuyo ID runtime/anchor no se obtiene simplemente consultando el nombre del root MPS.
+
+El plugin funcional de comparación y SortingDSL tienen facet Java activo/persistido `ext=yes`. El modelo del plugin pasa checker sin errores; el Make de la UI informa `Make successful` y `runtimeReady=true`. La acción requiere `MPSCommonDataKeys.NODE`, y su `update` delega en la búsqueda del `SortingSystem` contenedor, ocultándose fuera de un contexto válido. La causa de la ausencia quedó corregida con la incorporación del descriptor. La apertura visual de la ventana mediante clic derecho no se automatizó en esta comprobación; se verificó registro y contribución efectiva a ambos grupos por API del IDE.
 
 ## Límites
 
 - La verificación del adaptador y el razonador integrados es reproducible en MPS Console, pero todavía no es una suite `@tests` ejecutable sin IDE ni un job headless de CI.
-- El núcleo no incorpora interfaz gráfica, acciones del editor, JSON, SAT/SMT, equivalencia lógica general ni generación Java. No se implementaron funcionalidades P2.
+- La UI no fue abierta ni ejercitada visualmente en una sesión gráfica. Pendiente comprobar manualmente menús contextual/editor y árbol, escalado, tema, redimensionamiento en pantalla pequeña, controles de simulación y cierre/cancelación en MPS. Checker y MAKE verifican los modelos y la compilación, no la disposición en pantalla.
+- No se implementaron exportación JSON, SAT/SMT, equivalencia lógica general, generación Java ni funcionalidades P2.
 - La cancelación y el plazo se comprueban entre asignaciones; una sola evaluación de una expresión grande no se interrumpe a mitad de árbol.
 - La exploración es exhaustiva si tiene presupuesto suficiente, pero el producto de dominios puede ser enorme. No se ejecutó benchmark de rendimiento; la complejidad indicada es análisis asintótico del código actual, no una garantía de tiempo.
 - Las advertencias `info` del checker sobre tipos string recomendados no son errores ni advertencias MPS; se conservan como información.

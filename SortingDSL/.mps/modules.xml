@@ -4,6 +4,7 @@
     <projectModules>
       <modulePath path="$PROJECT_DIR$/languages/sortingdsl/sortingdsl.mpl" folder="" />
       <modulePath path="$PROJECT_DIR$/solutions/sortingdsl.reasoner.adapter/sortingdsl.reasoner.adapter.msd" folder="" />
+      <modulePath path="$PROJECT_DIR$/solutions/sortingdsl.reasoner.ui/sortingdsl.reasoner.ui.msd" folder="" />
       <modulePath path="$PROJECT_DIR$/solutions/sortingdsl.reasoner/sortingdsl.reasoner.msd" folder="" />
       <modulePath path="$PROJECT_DIR$/solutions/sortingdsl.sandbox/sortingdsl.sandbox.msd" folder="" />
     </projectModules>

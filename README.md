@@ -11,6 +11,7 @@ Proyecto académico para construir en JetBrains MPS un lenguaje de clasificació
 - **Incremento 4.1 — núcleo semántico y adaptador:** núcleo inmutable y sin dependencias MPS; adaptador separado extrae snapshots desde el AST.
 - **Incremento 4.2 — enumeración y clasificación individual:** asignaciones validadas, enumerador perezoso, evaluador recursivo y clasificador individual implementados en el núcleo.
 - **Incremento 4.3 — análisis formal y estadísticas:** `SortingReasoner` explora una sola vez el universo, aplica presupuestos `BigInteger`, conserva contadores exactos y un número acotado de testigos, distingue resultados `PROVEN`/`REFUTED`/`UNKNOWN`, y recopila estadísticas de reglas, zonas, redundancia individual, solapamientos y conflictos por pares. El adaptador contiene comprobaciones ejecutables contra los cuatro AST válidos y los tres inválidos originales.
+- **Incremento 4.4 — integración visual:** la acción nativa **Analizar sistema de clasificación** abre una ventana Swing con Resumen, Contraejemplos, Reglas, Zonas, Solapamientos y Simulación. La solución `sortingdsl.reasoner.ui` depende del adaptador y del núcleo; ambos siguen independientes de la interfaz. La UI presenta tablas con encabezados y tooltips de identidad, una matriz de pares, distribución exclusiva por zona y simulación que invalida el resultado al editar o pegar entradas. El checker y MAKE de MPS verifican los modelos y la compilación; la interacción visual todavía requiere comprobación manual en un IDE con ventana gráfica.
 
 La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Las cifras efectivas de los cuatro AST están documentadas en [arquitectura del razonador](docs/reasoner/architecture.md).
 
@@ -47,6 +48,10 @@ Requisitos comprobados para este checkout: JetBrains MPS 2026.2 build `262.11879
 
 La biblioteca vendorizada se encuentra en `SortingDSL/lib/mps-extensions`, enlazada con `$PROJECT_DIR$/lib/mps-extensions`; contiene Cell Layout y Hacks de MPS Extensions `2026.1.27018.609296e` bajo Apache 2.0. Las dependencias de la biblioteca son módulos de MPS y el JDK, por lo que la ruta es relativa al proyecto. La compatibilidad de este subconjunto con MPS 2026.2 es experimental, no una garantía oficial; la distribución completa de MPS Extensions no se incluye.
 
+### Abrir el razonador
+
+Con `SortingDSL/` abierto en MPS, selecciona una raíz `SortingSystem` o uno de sus nodos descendientes en el editor proyectivo o el árbol del proyecto. Abre el menú contextual y elige **Analizar sistema de clasificación**. Consulta [la guía del razonador](docs/reasoner/user-guide.md) para presupuestos, resultados y simulación. La ventana admite maximización/restauración nativas; los resultados se refieren a la instantánea tomada al pulsar **Analizar**.
+
 Para ejecutar las regresiones del núcleo desde la raíz del repositorio (después de Make de `sortingdsl.reasoner` en MPS):
 
 ```bash
@@ -60,7 +65,7 @@ El script compila con `javac --release 21` en un directorio temporal y ejecuta 2
 - MPS informa como error las referencias enum rotas incluso en el campo inactivo de un literal; `LiteralKind` solo gobierna el tipo inferido. No se suprimen estos diagnósticos.
 - La interacción visual de filas, completion y alineación necesita una comprobación manual en el IDE. Las verificaciones de este incremento fueron por MCP; la inspección estática confirma que la proyección editable existente sigue en el modelo.
 - El editor usa `de.itemis.mps.editor.celllayout` y conserva celdas horizontales/verticales y `GridLayoutFlattenStyle`; esto verifica la dependencia y la estructura proyectiva mediante MCP, no una interacción visual. Los conceptos candidatos `CellModel_Table`/`QueryFunction_TableModel` aparecen en el registro de MPS, pero no tienen instancias en `sortingdsl.editor`, y MCP marca el runtime de `jetbrains.mps.lang.editor.table` como desactualizado.
-- El razonador no ofrece interfaz gráfica, acción de editor, serialización JSON, SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
+- La ventana Swing no ha tenido comprobación visual manual en MPS; tema, escalado, pantalla pequeña y controles quedan pendientes. No hay exportación JSON, SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
 - La integración de MPS se ejecuta desde Console; todavía no está empaquetada como una suite `@tests` automatizable sin IDE. No se demostró clonación limpia en otro equipo.
 - El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
 
