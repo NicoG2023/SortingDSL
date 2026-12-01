@@ -16,6 +16,8 @@
     <dependency reexport="false">8865b7a8-5271-43d3-884c-6fd1d9cfdd34(MPS.OpenAPI)</dependency>
     <dependency reexport="false">2d3c70e9-aab2-4870-8d8d-6036800e4103(jetbrains.mps.kernel)</dependency>
     <dependency reexport="false">6ed54515-acc8-4d1e-a16c-9fd6cfe951ea(MPS.Core)</dependency>
+    <dependency reexport="false">e8b3a23c-be82-42d1-b97b-d99fda4399fd(sortingdsl.reasoner.adapter)</dependency>
+    <dependency reexport="false">079f75ae-ed66-432d-8665-d39717ec87b9(sortingdsl.reasoner)</dependency>
   </dependencies>
   <languageVersions>
     <language slang="l:1919c723-b60b-4592-9318-9ce96d91da44:de.itemis.mps.editor.celllayout" version="0" />
@@ -49,6 +51,7 @@
     <language slang="l:7866978e-a0f0-4cc7-81bc-4d213d9375e1:jetbrains.mps.lang.smodel" version="19" />
     <language slang="l:c72da2b9-7cce-4447-8389-f407dc1158b7:jetbrains.mps.lang.structure" version="9" />
     <language slang="l:c7fb639f-be78-4307-89b0-b5959c3fa8c8:jetbrains.mps.lang.text" version="0" />
+    <language slang="l:b83431fe-5c8f-40bc-8a36-65e25f4dd253:jetbrains.mps.lang.textGen" version="1" />
     <language slang="l:9ded098b-ad6a-4657-bfd9-48636cfe8bc3:jetbrains.mps.lang.traceable" version="0" />
     <language slang="l:7a5dda62-9140-4668-ab76-d5ed1746f2b2:jetbrains.mps.lang.typesystem" version="5" />
     <language slang="l:9bf2b397-617e-45f3-889f-5e87e67f57b2:sortingdsl" version="0" />
@@ -62,6 +65,8 @@
     <module reference="ceab5195-25ea-4f22-9b92-103b95ca8c0c(jetbrains.mps.lang.core)" version="0" />
     <module reference="a9e4c532-c5f5-4bb7-99ef-42abb73bbb70(jetbrains.mps.lang.descriptor.aspects)" version="0" />
     <module reference="9bf2b397-617e-45f3-889f-5e87e67f57b2(sortingdsl)" version="0" />
+    <module reference="079f75ae-ed66-432d-8665-d39717ec87b9(sortingdsl.reasoner)" version="0" />
+    <module reference="e8b3a23c-be82-42d1-b97b-d99fda4399fd(sortingdsl.reasoner.adapter)" version="0" />
   </dependencyVersions>
   <extendedLanguages />
 </language>
