@@ -1,304 +1,225 @@
+#!/usr/bin/env python3
+"""Validate MPS TextGen reports against checked-in mathematical oracles.
+
+MPS generation is currently an IDE operation, not a headless build. Record a
+successful run by passing the UTC start time captured immediately before
+Generate Model / MCP MAKE. The receipt pins every report's mtime and SHA-256;
+plain verification refuses reports without that receipt.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
 import json
-import os
-import shutil
-import subprocess
-import tempfile
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 SANDBOX_GEN = ROOT / "SortingDSL" / "solutions" / "sortingdsl.sandbox" / "source_gen" / "sortingdsl" / "sandbox"
-REASONER_CLASSES = ROOT / "SortingDSL" / "languages" / "sortingdsl" / "sandbox"  # fallback si se busca classes_gen
+RECEIPT = ROOT / "tests" / "generator" / "generation-receipt.json"
+INVALID_RECEIPT = ROOT / "tests" / "generator" / "invalid-generation-receipt.json"
 
-ORACLES = {
-    "DistributionCenter": {
-        "path": SANDBOX_GEN / "demo" / "DistributionCenter.analysis.json",
-        "universe": 120, "evaluated": 120, "unique": 120, "uncovered": 0, "conflict": 0,
-        "props": {"completeCoverage": True, "conflictFree": True, "deterministicTotal": True},
-        "zones": {"Standard": (10, 10), "Heavy": (20, 20), "Express": (30, 30), "Special": (60, 60)},
-    },
-    "TestSystem": {
-        "path": SANDBOX_GEN / "demo" / "TestSystem.analysis.json",
-        "universe": 2, "evaluated": 2, "unique": 1, "uncovered": 0, "conflict": 1,
-        "props": {"completeCoverage": True, "conflictFree": False, "deterministicTotal": False},
-    },
-    "AttributeDemo": {
-        "path": SANDBOX_GEN / "demo" / "AttributeDemo.analysis.json",
-        "universe": 360, "evaluated": 360, "unique": 0, "uncovered": 360, "conflict": 0,
-        "props": {"completeCoverage": False, "conflictFree": True, "deterministicTotal": False},
-    },
-    "ExpressionDemo": {
-        "path": SANDBOX_GEN / "demo" / "ExpressionDemo.analysis.json",
-        "universe": 360, "evaluated": 360, "unique": 64, "uncovered": 0, "conflict": 296,
-        "props": {"completeCoverage": True, "conflictFree": False, "deterministicTotal": False},
-        "rule_matches": {"R1": 60, "R2": 120, "R3": 348, "R4": 244},
-        "zones": {"Standard": (60, 0), "Heavy": (120, 0), "Express": (348, 58), "Special": (244, 6)},
-    },
-    "DistributionCenter_R01": {
-        "path": SANDBOX_GEN / "fixtures" / "DistributionCenter_R01.analysis.json",
-        "universe": 120, "evaluated": 120, "unique": 119, "uncovered": 0, "conflict": 1,
-        "props": {"completeCoverage": True, "conflictFree": False, "deterministicTotal": False},
-    },
-    "DistributionCenter_R02": {
-        "path": SANDBOX_GEN / "fixtures" / "DistributionCenter_R02.analysis.json",
-        "universe": 120, "evaluated": 120, "unique": 110, "uncovered": 10, "conflict": 0,
-        "props": {"completeCoverage": False, "conflictFree": True, "deterministicTotal": False},
-    },
+ORACLES: dict[str, dict[str, Any]] = {
+    "DistributionCenter": {"path": "demo/DistributionCenter.analysis.json", "universe": 120, "evaluated": 120, "unique": 120, "uncovered": 0, "conflict": 0, "props": {"completeCoverage": True, "conflictFree": True, "deterministicTotal": True}, "zones": {"Standard": (10, 10), "Heavy": (20, 20), "Express": (30, 30), "Special": (60, 60)}},
+    "TestSystem": {"path": "demo/TestSystem.analysis.json", "universe": 2, "evaluated": 2, "unique": 1, "uncovered": 0, "conflict": 1, "props": {"completeCoverage": True, "conflictFree": False, "deterministicTotal": False}},
+    "AttributeDemo": {"path": "demo/AttributeDemo.analysis.json", "universe": 360, "evaluated": 360, "unique": 0, "uncovered": 360, "conflict": 0, "props": {"completeCoverage": False, "conflictFree": True, "deterministicTotal": False}},
+    "ExpressionDemo": {"path": "demo/ExpressionDemo.analysis.json", "universe": 360, "evaluated": 360, "unique": 64, "uncovered": 0, "conflict": 296, "props": {"completeCoverage": True, "conflictFree": False, "deterministicTotal": False}, "rule_matches": {"R1": 60, "R2": 120, "R3": 348, "R4": 244}, "zones": {"Standard": (60, 0), "Heavy": (120, 0), "Express": (348, 58), "Special": (244, 6)}},
+    "DistributionCenter_R01": {"path": "fixtures/DistributionCenter_R01.analysis.json", "universe": 120, "evaluated": 120, "unique": 119, "uncovered": 0, "conflict": 1, "props": {"completeCoverage": True, "conflictFree": False, "deterministicTotal": False}},
+    "DistributionCenter_R02": {"path": "fixtures/DistributionCenter_R02.analysis.json", "universe": 120, "evaluated": 120, "unique": 110, "uncovered": 10, "conflict": 0, "props": {"completeCoverage": False, "conflictFree": True, "deterministicTotal": False}},
 }
+INVALID = {
+    "InvalidDeclarations": "invalid/InvalidDeclarations.analysis.json",
+    "InvalidReferences": "invalid/InvalidReferences.analysis.json",
+    "InvalidExpressions": "invalid/InvalidExpressions.analysis.json",
+}
+REQUIRED_TOP_KEYS = ["schemaVersion", "system", "status", "universeSize", "evaluatedAssignments", "properties", "propertyStates", "metrics", "conflictWitnesses", "uncoveredWitnesses", "ruleStats", "zoneStats", "analysis", "diagnostics"]
 
-REQUIRED_TOP_KEYS = [
-    "schemaVersion", "system", "status", "universeSize", "evaluatedAssignments",
-    "properties", "propertyStates", "metrics", "conflictWitnesses",
-    "uncoveredWitnesses", "ruleStats", "zoneStats", "analysis", "diagnostics"
-]
+
+def parse_started_at(value: str) -> int:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("--started-at debe incluir zona horaria (por ejemplo, Z)")
+    return int(parsed.timestamp() * 1_000_000_000)
 
 
-def assert_contract_and_invariants(data: dict) -> None:
-    for key in REQUIRED_TOP_KEYS:
-        assert key in data, f"Falta clave obligatoria '{key}'"
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
-    assert data["schemaVersion"] == 1, f"schemaVersion inválido: {data['schemaVersion']}"
-    assert isinstance(data["system"], str) and len(data["system"]) > 0
+
+def assert_contract_and_invariants(data: dict[str, Any]) -> None:
+    missing = [key for key in REQUIRED_TOP_KEYS if key not in data]
+    assert not missing, f"Faltan claves obligatorias: {missing}"
+    assert data["schemaVersion"] == 1
+    assert isinstance(data["system"], str) and data["system"]
     assert data["status"] in {"COMPLETE", "LIMIT_EXCEEDED", "CANCELLED", "TIME_LIMIT"}
     assert isinstance(data["universeSize"], int) and data["universeSize"] >= 0
     assert isinstance(data["evaluatedAssignments"], int) and data["evaluatedAssignments"] >= 0
-
-    m = data["metrics"]
-    u = m["uniqueCount"]
-    unc = m["uncoveredCount"]
-    conf = m["conflictCount"]
-    assert data["evaluatedAssignments"] == u + unc + conf, (
-        f"Invariante roto en {data['system']}: {data['evaluatedAssignments']} != {u} + {unc} + {conf}"
-    )
-
-    for pct_key in ("coveragePercentOfExplored", "uniquePercentOfExplored"):
-        val = m[pct_key]
-        assert isinstance(val, (int, float)) and 0.0 <= val <= 100.0, f"{pct_key} fuera de [0,100]: {val}"
-
+    analysis = data["analysis"]
+    timeout = analysis["timeout"]
+    assert isinstance(timeout["value"], int) and timeout["value"] >= 0
+    assert timeout["unit"] in {"NANOSECONDS", "MICROSECONDS", "MILLISECONDS", "SECONDS", "MINUTES", "HOURS", "DAYS"}
+    assert analysis["completionReason"] in {"COMPLETE", "ASSIGNMENT_BUDGET", "CANCELLED", "TIME_LIMIT"}
+    assert isinstance(analysis["statisticsPartial"], bool)
+    metrics = data["metrics"]
+    assert data["evaluatedAssignments"] == metrics["uniqueCount"] + metrics["uncoveredCount"] + metrics["conflictCount"]
+    for key in ("coveragePercentOfExplored", "uniquePercentOfExplored"):
+        assert isinstance(metrics[key], (int, float)) and 0.0 <= metrics[key] <= 100.0
     if data["status"] == "COMPLETE":
         assert data["evaluatedAssignments"] == data["universeSize"]
-        for prop in ("completeCoverage", "conflictFree", "deterministicTotal"):
-            assert isinstance(data["properties"][prop], bool), f"Propiedad {prop} debe ser bool en COMPLETE"
-        assert isinstance(m["coveragePercent"], (int, float))
-        assert isinstance(m["uniquePercent"], (int, float))
+        assert all(isinstance(data["properties"][key], bool) for key in ("completeCoverage", "conflictFree", "deterministicTotal"))
+        assert isinstance(metrics["coveragePercent"], (int, float)) and isinstance(metrics["uniquePercent"], (int, float))
     else:
-        for prop in ("completeCoverage", "conflictFree", "deterministicTotal"):
-            assert data["properties"][prop] is None, f"Propiedad {prop} debe ser null en {data['status']}"
-        assert m["coveragePercent"] is None
-        assert m["uniquePercent"] is None
-
+        assert all(data["properties"][key] is None for key in ("completeCoverage", "conflictFree", "deterministicTotal"))
+        assert metrics["coveragePercent"] is None and metrics["uniquePercent"] is None
     for diag in data["diagnostics"]:
-        assert diag["severity"] in {"INFO", "WARNING", "ERROR"}, f"Severidad inválida: {diag}"
+        assert diag["severity"] in {"INFO", "WARNING", "ERROR"}
         assert isinstance(diag["code"], str) and isinstance(diag["message"], str)
 
 
-def test_generated_mps_reports() -> None:
+def validate_receipt(report_root: Path, receipt_path: Path, expected: dict[str, str]) -> dict[str, Any]:
+    if not receipt_path.is_file():
+        raise AssertionError(f"Falta recibo de generación MPS: {receipt_path}. Genera desde MPS y registra la ejecución.")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if set(receipt.get("reports", {})) != set(expected):
+        raise AssertionError("El recibo no contiene exactamente los informes requeridos")
+    for name, relative in expected.items():
+        path = report_root / relative
+        record = receipt["reports"][name]
+        if not path.is_file():
+            raise AssertionError(f"No se encontró informe requerido: {path}")
+        stat = path.stat()
+        if stat.st_mtime_ns != record["mtime_ns"] or sha256(path) != record["sha256"]:
+            raise AssertionError(f"El informe {name} cambió desde la ejecución registrada; regenera y registra de nuevo")
+    return receipt
+
+
+def validate_generated_reports(report_root: Path = SANDBOX_GEN, receipt_path: Path = RECEIPT) -> int:
+    validate_receipt(report_root, receipt_path, {name: spec["path"] for name, spec in ORACLES.items()})
     for name, spec in ORACLES.items():
-        path: Path = spec["path"]
-        assert path.exists(), f"No se encontró el reporte generado por MPS: {path}"
-        raw = path.read_text(encoding="utf-8")
-        data = json.loads(raw)
-
+        path = report_root / spec["path"]
+        data = json.loads(path.read_text(encoding="utf-8"))
         assert_contract_and_invariants(data)
-        assert data["system"] == name
-        assert data["status"] == "COMPLETE"
-        assert data["universeSize"] == spec["universe"]
-        assert data["evaluatedAssignments"] == spec["evaluated"]
-
-        m = data["metrics"]
-        assert m["uniqueCount"] == spec["unique"], f"{name}: uniqueCount {m['uniqueCount']} != {spec['unique']}"
-        assert m["uncoveredCount"] == spec["uncovered"], f"{name}: uncoveredCount {m['uncoveredCount']} != {spec['uncovered']}"
-        assert m["conflictCount"] == spec["conflict"], f"{name}: conflictCount {m['conflictCount']} != {spec['conflict']}"
-        assert data["properties"] == spec["props"], f"{name}: properties {data['properties']} != {spec['props']}"
-
+        assert data["analysis"]["timeout"] == {"value": 10000, "unit": "MILLISECONDS"}
+        assert data["system"] == name and data["status"] == "COMPLETE"
+        assert data["universeSize"] == spec["universe"] and data["evaluatedAssignments"] == spec["evaluated"]
+        metrics = data["metrics"]
+        assert metrics["uniqueCount"] == spec["unique"]
+        assert metrics["uncoveredCount"] == spec["uncovered"]
+        assert metrics["conflictCount"] == spec["conflict"]
+        assert data["properties"] == spec["props"]
         if "zones" in spec:
-            zone_map = {z["zone"]: (z["matchCount"], z["exclusiveCount"]) for z in data["zoneStats"]}
-            assert zone_map == spec["zones"], f"{name}: zones {zone_map} != {spec['zones']}"
-
+            zones = {z["zone"]: (z["matchCount"], z["exclusiveCount"]) for z in data["zoneStats"]}
+            assert zones == spec["zones"], f"{name}: distribución de zonas {zones}"
         if "rule_matches" in spec:
-            rule_map = {r["rule"]: r["matchCount"] for r in data["ruleStats"]}
-            assert rule_map == spec["rule_matches"], f"{name}: rules {rule_map} != {spec['rule_matches']}"
-
+            rules = {r["rule"]: r["matchCount"] for r in data["ruleStats"]}
+            assert rules == spec["rule_matches"], f"{name}: activaciones por regla {rules}"
         if name == "DistributionCenter_R01":
-            assert len(data["conflictWitnesses"]) == 1
             w = data["conflictWitnesses"][0]
-            assert w["assignment"]["weight"] == 10
-            assert w["assignment"]["destination"] == "LOCAL"
-            assert w["assignment"]["fragile"] is False
-
+            assert len(data["conflictWitnesses"]) == 1
+            assert w["assignment"]["weight"] == 10 and w["assignment"]["destination"] == "LOCAL" and w["assignment"]["fragile"] is False
         if name == "DistributionCenter_R02":
+            w = data["uncoveredWitnesses"][0]
             assert len(data["uncoveredWitnesses"]) == 10
-            w0 = data["uncoveredWitnesses"][0]
-            assert w0["assignment"]["weight"] == 21
-            assert w0["assignment"]["destination"] == "INTERNATIONAL"
-            assert w0["assignment"]["fragile"] is False
-
-        print(f"[OK] Reporte MPS validado: {name}")
+            assert w["assignment"]["weight"] == 21 and w["assignment"]["destination"] == "INTERNATIONAL" and w["assignment"]["fragile"] is False
+        print(f"[OK] Informe generado y fijado por recibo: {name}")
+    return len(ORACLES)
 
 
-def find_reasoner_classpath() -> list[Path]:
-    cp = []
-    for p in ROOT.glob("SortingDSL/**/classes_gen"):
-        cp.append(p)
-    return cp
+def record_generation(report_root: Path, receipt_path: Path, started_ns: int) -> int:
+    reports: dict[str, Any] = {}
+    for name, spec in ORACLES.items():
+        path = report_root / spec["path"]
+        if not path.is_file():
+            raise AssertionError(f"Falta informe recién generado: {path}")
+        if path.stat().st_mtime_ns < started_ns:
+            raise AssertionError(f"Informe obsoleto anterior al inicio registrado: {path}")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert_contract_and_invariants(data)
+        assert data["system"] == name and data["status"] == "COMPLETE"
+        reports[name] = {"path": spec["path"], "mtime_ns": path.stat().st_mtime_ns, "sha256": sha256(path)}
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(json.dumps({"recorded_at": datetime.now(timezone.utc).isoformat(), "started_at_ns": started_ns, "method": "MPS Generate Model / MCP MAKE; see CORRECCIONES_SPRINT_5.md", "reports": reports}, indent=2) + "\n", encoding="utf-8")
+    print(f"[OK] Recibo de generación actual escrito: {receipt_path}")
+    return len(reports)
 
 
-HARNESS_JAVA = r"""
-import java.math.BigInteger;
-import java.util.*;
-import java.util.concurrent.TimeUnit;
-import sortingdsl.reasoner.core.*;
-
-public class SerializerEdgeHarness {
-    public static void main(String[] args) {
-        String mode = args[0];
-
-        if ("partial".equals(mode)) {
-            SortingSystemSnapshot snap = buildSimpleSnapshot("PartialSys", 1, 100);
-            SortingReasoner.Options opts = new SortingReasoner.Options(
-                BigInteger.valueOf(15L), 5, true, null, 10000L, TimeUnit.MILLISECONDS
-            );
-            SortingReasoner.Result res = SortingReasoner.analyze(snap, opts);
-            System.out.print(ReportSerializer.serialize(snap, opts, res));
-        } else if ("zero_witnesses".equals(mode)) {
-            SortingSystemSnapshot snap = buildConflictAndUncoveredSnapshot();
-            SortingReasoner.Options opts = new SortingReasoner.Options(
-                BigInteger.valueOf(1000L), 0, true, null, 10000L, TimeUnit.MILLISECONDS
-            );
-            SortingReasoner.Result res = SortingReasoner.analyze(snap, opts);
-            System.out.print(ReportSerializer.serialize(snap, opts, res));
-        } else if ("utf8_escape".equals(mode)) {
-            SortingSystemSnapshot snap = buildSpecialCharsSnapshot();
-            SortingReasoner.Options opts = new SortingReasoner.Options(
-                BigInteger.valueOf(100L), 5, false, null, 10000L, TimeUnit.MILLISECONDS
-            );
-            SortingReasoner.Result res = SortingReasoner.analyze(snap, opts);
-            String j1 = ReportSerializer.serialize(snap, opts, res);
-            String j2 = ReportSerializer.serialize(snap, opts, res);
-            if (!j1.equals(j2)) {
-                throw new AssertionError("Serializacion no reproducible");
-            }
-            System.out.print(j1);
-        } else if ("big_universe".equals(mode)) {
-            // 10^18 > 2^53 - 1 (9007199254740991)
-            SortingSystemSnapshot snap = buildHugeSnapshot();
-            SortingReasoner.Options opts = new SortingReasoner.Options(
-                BigInteger.valueOf(5L), 0, false, null, 10000L, TimeUnit.MILLISECONDS
-            );
-            SortingReasoner.Result res = SortingReasoner.analyze(snap, opts);
-            System.out.print(ReportSerializer.serialize(snap, opts, res));
-        }
-    }
-
-    private static SortingSystemSnapshot buildSimpleSnapshot(String sysName, int min, int max) {
-        AttributeDeclaration w = AttributeDeclaration.integerAttr("a_w", "weight", min, max);
-        ZoneSpec z1 = new ZoneSpec("z1", "Standard");
-        RuleSpec r1 = new RuleSpec("r1", "R1", "z1",
-            ComparisonExpr.of(AttributeRefExpr.of("a_w"), ComparisonOp.LE, IntLiteralExpr.of(50))
-        );
-        return new SortingSystemSnapshot(sysName, List.of(w), List.of(z1), List.of(r1));
-    }
-
-    private static SortingSystemSnapshot buildConflictAndUncoveredSnapshot() {
-        AttributeDeclaration w = AttributeDeclaration.integerAttr("a_w", "weight", 1, 10);
-        ZoneSpec z1 = new ZoneSpec("z1", "Standard");
-        ZoneSpec z2 = new ZoneSpec("z2", "Heavy");
-        RuleSpec r1 = new RuleSpec("r1", "R1", "z1",
-            ComparisonExpr.of(AttributeRefExpr.of("a_w"), ComparisonOp.LE, IntLiteralExpr.of(5))
-        );
-        RuleSpec r2 = new RuleSpec("r2", "R2", "z2",
-            ComparisonExpr.of(AttributeRefExpr.of("a_w"), ComparisonOp.LE, IntLiteralExpr.of(5))
-        );
-        return new SortingSystemSnapshot("TruncSys", List.of(w), List.of(z1, z2), List.of(r1, r2));
-    }
-
-    private static SortingSystemSnapshot buildSpecialCharsSnapshot() {
-        AttributeDeclaration a = AttributeDeclaration.booleanAttr("a_f", "frágil \"especial\"\n\\ok");
-        ZoneSpec z1 = new ZoneSpec("z1", "Zona Áéíóú \uD83D\uDCE6");
-        RuleSpec r1 = new RuleSpec("r1", "Regla \"1\" \\ \t", "z1", AttributeRefExpr.of("a_f"));
-        return new SortingSystemSnapshot("Sis\"UTF8\"\\Prueba", List.of(a), List.of(z1), List.of(r1));
-    }
-
-    private static SortingSystemSnapshot buildHugeSnapshot() {
-        List<AttributeDeclaration> attrs = new ArrayList<>();
-        for (int i = 0; i < 6; i++) {
-            attrs.add(AttributeDeclaration.integerAttr("a" + i, "x" + i, 1, 1000));
-        }
-        ZoneSpec z1 = new ZoneSpec("z1", "Z1");
-        RuleSpec r1 = new RuleSpec("r1", "R1", "z1", BoolLiteralExpr.of(true));
-        return new SortingSystemSnapshot("HugeSys", attrs, List.of(z1), List.of(r1));
-    }
-}
-"""
+def record_invalid_attempt(report_root: Path, receipt_path: Path, started_ns: int) -> int:
+    outputs: dict[str, Any] = {}
+    for name, relative in INVALID.items():
+        path = report_root / relative
+        if path.exists():
+            if path.stat().st_size != 0:
+                raise AssertionError(f"Un modelo inválido dejó un archivo no vacío: {path}")
+            mtime_ns = path.stat().st_mtime_ns
+            if mtime_ns < started_ns:
+                raise AssertionError(f"El output vacío de {name} es anterior al intento MPS registrado: {path}")
+            state = "empty-after-current-failed-generation"
+        else:
+            state = "absent-after-current-failed-generation"
+            mtime_ns = None
+        outputs[name] = {"path": relative, "state": state, "mtime_ns": mtime_ns}
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(json.dumps({"recorded_at": datetime.now(timezone.utc).isoformat(), "started_at_ns": started_ns, "method": "MPS Generate Model / MCP MAKE failed with STATIC_INVALID; see CORRECCIONES_SPRINT_5.md", "diagnosticConfirmed": True, "outputs": outputs}, indent=2) + "\n", encoding="utf-8")
+    print(f"[OK] Recibo de intento inválido escrito: {receipt_path}")
+    return len(outputs)
 
 
-def test_serializer_edge_cases() -> None:
-    cp_entries = find_reasoner_classpath()
-    if not cp_entries:
-        print("[SKIP] No se encontraron carpetas classes_gen; ejecuta MAKE en MPS para correr casos borde Java.")
-        return
+def validate_invalid_attempt(report_root: Path, receipt_path: Path) -> int:
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if receipt.get("diagnosticConfirmed") is not True:
+        raise AssertionError("El recibo no registra diagnóstico STATIC_INVALID de MPS")
+    if set(receipt.get("outputs", {})) != set(INVALID):
+        raise AssertionError("El recibo inválido no contiene los tres modelos requeridos")
+    for name, relative in INVALID.items():
+        path = report_root / relative
+        item = receipt["outputs"][name]
+        if path.exists() and path.stat().st_size != 0:
+            raise AssertionError(f"Modelo estáticamente inválido con salida JSON no vacía: {path}")
+        if item["state"].startswith("empty"):
+            if not path.is_file() or path.stat().st_mtime_ns != item["mtime_ns"]:
+                raise AssertionError(f"La salida de {name} cambió desde el intento inválido registrado")
+        elif path.exists():
+            raise AssertionError(f"Apareció un output no registrado para {name}: {path}")
+    return len(INVALID)
 
-    cp = os.pathsep.join(str(p) for p in cp_entries)
-    tmpdir = Path(tempfile.mkdtemp(prefix="sortingdsl_json_test_"))
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--started-at", help="instante UTC ISO-8601 capturado inmediatamente antes de generar en MPS")
+    parser.add_argument("--record-generation", action="store_true", help="validar outputs frescos y escribir recibo")
+    parser.add_argument("--record-invalid-attempt", action="store_true", help="registrar outputs ausentes/vacíos tras generar Invalid* en MPS")
+    parser.add_argument("--check-invalid", action="store_true", help="validar el recibo del intento inválido")
+    parser.add_argument("--confirm-static-invalid", action="store_true", help="confirma que MPS mostró STATIC_INVALID para los tres modelos antes de registrar")
+    parser.add_argument("--report-root", type=Path, default=SANDBOX_GEN)
+    parser.add_argument("--receipt", type=Path)
+    args = parser.parse_args()
     try:
-        src = tmpdir / "SerializerEdgeHarness.java"
-        src.write_text(HARNESS_JAVA, encoding="utf-8")
-
-        compile_res = subprocess.run(
-            ["javac", "--release", "21", "-encoding", "UTF-8", "-cp", cp, str(src)],
-            capture_output=True, text=True
-        )
-        if compile_res.returncode != 0:
-            print("[INFO] Ajusta las firmas de AST del harness si difieren en sortingdsl.reasoner.core:")
-            print(compile_res.stderr)
-            return
-
-        full_cp = f"{tmpdir}{os.pathsep}{cp}"
-
-        # 1. Parcial / LIMIT_EXCEEDED
-        out = subprocess.check_output(["java", "-Dfile.encoding=UTF-8", "-cp", full_cp, "SerializerEdgeHarness", "partial"], text=True, encoding="utf-8")
-        d = json.loads(out)
-        assert_contract_and_invariants(d)
-        assert d["status"] == "LIMIT_EXCEEDED"
-        assert d["evaluatedAssignments"] == 15
-        assert d["analysis"]["statisticsPartial"] is True
-        codes = {x["code"] for x in d["diagnostics"]}
-        assert "PARTIAL_ANALYSIS" in codes and "PARTIAL_STATISTICS" in codes
-        print("[OK] Caso borde LIMIT_EXCEEDED / parcialidad validado")
-
-        # 2. Límite de testigos = 0 + truncamiento
-        out = subprocess.check_output(["java", "-Dfile.encoding=UTF-8", "-cp", full_cp, "SerializerEdgeHarness", "zero_witnesses"], text=True, encoding="utf-8")
-        d = json.loads(out)
-        assert_contract_and_invariants(d)
-        assert d["metrics"]["conflictCount"] == 5
-        assert d["metrics"]["uncoveredCount"] == 5
-        assert d["conflictWitnesses"] == []
-        assert d["uncoveredWitnesses"] == []
-        diag_map = {x["code"]: x["severity"] for x in d["diagnostics"]}
-        assert diag_map.get("CONFLICT_WITNESSES_TRUNCATED") == "INFO"
-        assert diag_map.get("UNCOVERED_WITNESSES_TRUNCATED") == "INFO"
-        print("[OK] Caso borde testigos=0 y severidad INFO en truncamiento validado")
-
-        # 3. Escape UTF-8 y reproducibilidad
-        out = subprocess.check_output(["java", "-Dfile.encoding=UTF-8", "-cp", full_cp, "SerializerEdgeHarness", "utf8_escape"], text=True, encoding="utf-8")
-        d = json.loads(out)
-        assert_contract_and_invariants(d)
-        assert d["system"] == 'Sis"UTF8"\\Prueba'
-        assert "📦" in d["zoneStats"][0]["zone"]
-        print("[OK] Caso borde UTF-8, escape JSON y reproducibilidad validado")
-
-        # 4. BigInteger > 2^53 - 1
-        out = subprocess.check_output(["java", "-Dfile.encoding=UTF-8", "-cp", full_cp, "SerializerEdgeHarness", "big_universe"], text=True, encoding="utf-8")
-        d = json.loads(out)
-        assert_contract_and_invariants(d)
-        assert d["analysis"]["universeSizeDecimal"] == "1000000000000000000"
-        assert d["analysis"]["exceedsInteroperableRange"] is True
-        assert any(x["code"] == "NUMBER_EXCEEDS_INTEROPERABLE_RANGE" for x in d["diagnostics"])
-        print("[OK] Caso borde BigInteger > 2^53-1 validado")
-    finally:
-        shutil.rmtree(tmpdir, ignore_errors=True)
+        if args.record_generation:
+            if not args.started_at:
+                parser.error("--record-generation requiere --started-at")
+            record_generation(args.report_root, args.receipt or RECEIPT, parse_started_at(args.started_at))
+            validate_generated_reports(args.report_root, args.receipt or RECEIPT)
+        elif args.record_invalid_attempt:
+            if not args.started_at:
+                parser.error("--record-invalid-attempt requiere --started-at")
+            if not args.confirm_static_invalid:
+                parser.error("--record-invalid-attempt requiere --confirm-static-invalid tras observar STATIC_INVALID en MPS")
+            record_invalid_attempt(args.report_root, args.receipt or INVALID_RECEIPT, parse_started_at(args.started_at))
+            validate_invalid_attempt(args.report_root, args.receipt or INVALID_RECEIPT)
+        elif args.check_invalid:
+            validate_invalid_attempt(args.report_root, args.receipt or INVALID_RECEIPT)
+            print("[OK] Tres modelos inválidos: ninguna salida JSON exitosa")
+        else:
+            validate_generated_reports(args.report_root, args.receipt or RECEIPT)
+        print("Todas las verificaciones solicitadas pasaron.")
+        return 0
+    except (AssertionError, OSError, ValueError, json.JSONDecodeError, KeyError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
-    test_generated_mps_reports()
-    test_serializer_edge_cases()
-    print("\nTodas las verificaciones JSON pasaron correctamente.")
+    raise SystemExit(main())

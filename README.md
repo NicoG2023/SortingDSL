@@ -12,7 +12,7 @@ Proyecto académico para construir en JetBrains MPS un lenguaje de clasificació
 - **Incremento 4.2 — enumeración y clasificación individual:** asignaciones validadas, enumerador perezoso, evaluador recursivo y clasificador individual implementados en el núcleo.
 - **Incremento 4.3 — análisis formal y estadísticas:** `SortingReasoner` explora una sola vez el universo, aplica presupuestos `BigInteger`, conserva contadores exactos y un número acotado de testigos, distingue resultados `PROVEN`/`REFUTED`/`UNKNOWN`, y recopila estadísticas de reglas, zonas, redundancia individual, solapamientos y conflictos por pares. El adaptador contiene comprobaciones ejecutables contra los cuatro AST válidos y los tres inválidos originales.
 - **Incremento 4.4 — integración visual:** la acción nativa **Analizar sistema de clasificación** abre una ventana Swing con Resumen, Contraejemplos, Reglas, Zonas, Solapamientos y Simulación. La solución `sortingdsl.reasoner.ui` depende del adaptador y del núcleo; ambos siguen independientes de la interfaz. La UI presenta tablas con encabezados y tooltips de identidad, una matriz de pares, distribución exclusiva por zona y simulación que invalida el resultado al editar o pegar entradas. El checker y MAKE de MPS verifican los modelos y la compilación; la interacción visual todavía requiere comprobación manual en un IDE con ventana gráfica.
-- - **Sprint 5 — Generator/TextGen e informes JSON:** `ReportSerializer`, `AnalysisReportGenerator` y componente `TextGen` sobre `SortingSystem` implementados. Genera `<SystemName>.analysis.json` en UTF-8 conforme al contrato v1 a partir de una única ejecución de `SortingReasoner`, rechaza modelos estáticamente inválidos y cuenta con suite de verificación JSON (`tests/generator/verify_json_reports.py`) junto con las 124 regresiones del núcleo. Documentación en [generación de informes JSON](docs/generator/README.md).
+- **Sprint 5 — Generator/TextGen e informes JSON:** `ReportSerializer`, `AnalysisReportGenerator` y TextGen sobre `SortingSystem` generan `<SystemName>.analysis.json` desde AST reales. El grafo MPS es acíclico: el adaptador reconoce conceptos por metadatos y no depende del módulo del lenguaje. El contrato v1 incluye el timeout efectivo. El procedimiento de generación y validación con recibo está en [generación de informes JSON](docs/generator/README.md).
 
 La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Las cifras efectivas de los cuatro AST están documentadas en [arquitectura del razonador](docs/reasoner/architecture.md).
 
@@ -63,11 +63,20 @@ El script compila con `javac --release 21` en un directorio temporal y ejecuta 2
 
 ### Generar y comprobar informes JSON
 
-Con `SortingDSL/` abierto en MPS, ejecuta **Make** sobre `sortingdsl` y luego **Generate Model** sobre el modelo sandbox deseado (por ejemplo, `sortingdsl.sandbox.demo` o `sortingdsl.sandbox.fixtures`). Los archivos `<SystemName>.analysis.json` se generan en `SortingDSL/solutions/sortingdsl.sandbox/source_gen/sortingdsl/sandbox/<modelo>/`.
+Con `SortingDSL/` abierto en MPS, prepara una generación nueva desde la ventana MPS Console ejecutando `#removeGenSources(<project>)`. Luego captura el inicio UTC y ejecuta **Make** sobre `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.fixtures` (o **Make whole project**). Esta preparación usa el mecanismo de MPS para quitar los outputs administrados; es necesaria porque MPS puede conservar el `mtime` de un archivo cuyo contenido no cambió. Los archivos `<SystemName>.analysis.json` se generan en `SortingDSL/solutions/sortingdsl.sandbox/source_gen/sortingdsl/sandbox/<modelo>/`.
 
-Para validar los reportes generados y los escenarios borde del serializador desde la raíz del repositorio:
+Antes de **Generate Model**, captura el inicio de la ejecución en UTC. Después de generar `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.fixtures` en MPS, registra y valida los archivos recién producidos:
 
-python ./tests/generator/verify_json_reports.py
+```bash
+python3 ./tests/generator/verify_json_reports.py --record-generation --started-at '2026-12-01T21:52:51Z'
+python3 ./tests/generator/verify_json_reports.py
+```
+
+Sustituye la fecha ilustrativa por la hora real capturada después de `#removeGenSources` e inmediatamente antes de **Make**. El recibo guarda `mtime` y SHA-256; una validación posterior falla si falta un informe, el JSON es inválido, los datos no coinciden con los oráculos o el archivo cambió. Ejecuta además las pruebas negativas del validador:
+
+```bash
+bash ./tests/generator/run.sh
+```
 
 
 ### Limitaciones conocidas
@@ -75,7 +84,8 @@ python ./tests/generator/verify_json_reports.py
 - MPS informa como error las referencias enum rotas incluso en el campo inactivo de un literal; `LiteralKind` solo gobierna el tipo inferido. No se suprimen estos diagnósticos.
 - La interacción visual de filas, completion y alineación necesita una comprobación manual en el IDE. Las verificaciones de este incremento fueron por MCP; la inspección estática confirma que la proyección editable existente sigue en el modelo.
 - El editor usa `de.itemis.mps.editor.celllayout` y conserva celdas horizontales/verticales y `GridLayoutFlattenStyle`; esto verifica la dependencia y la estructura proyectiva mediante MCP, no una interacción visual. Los conceptos candidatos `CellModel_Table`/`QueryFunction_TableModel` aparecen en el registro de MPS, pero no tienen instancias en `sortingdsl.editor`, y MCP marca el runtime de `jetbrains.mps.lang.editor.table` como desactualizado.
-- La ventana Swing no ha tenido comprobación visual manual en MPS; tema, escalado, pantalla pequeña y controles quedan pendientes. - No hay SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
+- La ventana Swing no ha tenido comprobación visual manual en MPS; tema, escalado, pantalla pequeña y controles quedan pendientes.
+- No hay SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
 - La integración de MPS se ejecuta desde Console; todavía no está empaquetada como una suite `@tests` automatizable sin IDE. No se demostró clonación limpia en otro equipo.
 - El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
 

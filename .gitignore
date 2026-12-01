@@ -31,3 +31,7 @@ temp/
 Thumbs.db
 .env
 .env.*
+
+# Temporary generation validation receipts
+/tests/generator/generation-receipt.json
+/tests/generator/invalid-generation-receipt.json

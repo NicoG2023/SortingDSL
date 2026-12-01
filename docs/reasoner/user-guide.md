@@ -57,8 +57,23 @@ Después de capturar una instantánea, **Simulación** permite clasificar una as
 
 Pulsa **Clasificar asignación**. El resultado distingue **Sin cobertura**, **Clasificación única** y **Conflicto entre destinos**, y enumera las reglas satisfechas y los destinos distintos. Los errores de entrada se muestran en español. Editar o pegar un valor invalida el resultado anterior; clasifica de nuevo para obtener uno vigente. La simulación conserva la semántica del snapshot y no usa reglas específicas de `DistributionCenter`.
 
+## Generar un informe JSON desde MPS
+
+La acción de la ventana del razonador muestra resultados interactivos; no exporta archivos JSON. Para generar un informe persistente, abre MPS Console y ejecuta `#removeGenSources(<project>)` para limpiar outputs previos mediante MPS. Captura entonces la hora UTC y ejecuta **Make** sobre `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.fixtures` (o **Make whole project**). TextGen produce `<SystemName>.analysis.json` bajo `SortingDSL/solutions/sortingdsl.sandbox/source_gen/sortingdsl/sandbox/<modelo>/` desde el AST de cada `SortingSystem`. La limpieza es necesaria porque MPS puede no actualizar el `mtime` de un output cuyo contenido no cambió.
+
+El JSON v1 incluye `analysis.timeout: { "value": 10000, "unit": "MILLISECONDS" }`, que es el plazo usado por el razonador al generar el informe. Un valor de timeout `0` desactiva el límite temporal. `completionReason` identifica `TIME_LIMIT` si vence el plazo; `statisticsPartial` conserva la parcialidad, y los estados formales y contadores mantienen la semántica del razonador. Consulta [el contrato JSON y la verificación](../generator/README.md).
+
+Para evitar aceptar archivos viejos, después de la limpieza captura la hora UTC justo antes de generar ambos modelos y después registra sus outputs:
+
+```bash
+python3 ./tests/generator/verify_json_reports.py --record-generation --started-at '2026-12-01T21:52:51Z'
+python3 ./tests/generator/verify_json_reports.py
+```
+
+Reemplaza la hora de ejemplo con el instante real. El recibo fija `mtime` y SHA-256 para los seis informes; la validación falla si un informe falta, cambió o no cumple los oráculos. La generación requiere MPS abierto; no hay runner headless. Para los modelos inválidos, registra el intento solo después de comprobar `STATIC_INVALID` en MPS; MPS puede conservar archivos vacíos tras el fallo y el validador los identifica por un recibo del intento actual.
+
 ## Comprobación y límites
 
 El checker de MPS y MAKE validan el modelo y la compilación de la interfaz; no verifican maximización, disposición, tema o accesibilidad mediante interacción visual. Queda pendiente comprobar manualmente ambos menús contextuales, maximizar/restaurar, pantallas pequeñas, temas claro/oscuro y cierre durante un análisis en la instancia gráfica.
 
-La cancelación se revisa entre asignaciones. Una única evaluación de una expresión excepcionalmente grande no se interrumpe a mitad del árbol. No se incluyen exportación JSON, generación de código ni funcionalidades del Sprint 5.
+La cancelación y el plazo se revisan entre asignaciones. Una única evaluación de una expresión excepcionalmente grande no se interrumpe a mitad del árbol. La interfaz no exporta JSON; los informes JSON se generan desde MPS mediante TextGen. No se incluyen generación de código ni funcionalidades P2.

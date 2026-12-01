@@ -252,6 +252,40 @@ public final class ReportSerializerHarness {
       Map<String, Object> t = report(s, new SortingReasoner.Options(s.universeCardinality(), 2, true,
           null, 1L, TimeUnit.NANOSECONDS));
       eq(t.get("status"), "TIME_LIMIT");
+      eq(obj(t.get("analysis")).get("completionReason"), "TIME_LIMIT");
+      eq(obj(obj(t.get("analysis")).get("timeout")).get("value"), big(1));
+      eq(obj(obj(t.get("analysis")).get("timeout")).get("unit"), "NANOSECONDS");
+    });
+
+    test("Timeout serializado desde Options en completos, parciales y deshabilitados", () -> {
+      SortingSystemSnapshot s = distributionCenter(false, false, false, false);
+      SortingReasoner.Options configured = new SortingReasoner.Options(s.universeCardinality(), 2,
+          true, null, 50L, TimeUnit.SECONDS);
+      Map<String, Object> complete = report(s, configured);
+      Map<String, Object> ca = obj(complete.get("analysis"));
+      eq(obj(ca.get("timeout")).get("value"), big(50));
+      eq(obj(ca.get("timeout")).get("unit"), "SECONDS");
+      eq(ca.get("completionReason"), "COMPLETE");
+      eq(ca.get("statisticsPartial"), Boolean.FALSE);
+
+      SortingReasoner.Options partialOptions = new SortingReasoner.Options(BigInteger.TEN, 2,
+          true, null, 50L, TimeUnit.SECONDS);
+      Map<String, Object> partial = report(s, partialOptions);
+      Map<String, Object> pa = obj(partial.get("analysis"));
+      eq(partial.get("status"), "LIMIT_EXCEEDED");
+      eq(obj(pa.get("timeout")).get("value"), big(50));
+      eq(obj(pa.get("timeout")).get("unit"), "SECONDS");
+      eq(pa.get("completionReason"), "ASSIGNMENT_BUDGET");
+      eq(pa.get("statisticsPartial"), Boolean.TRUE);
+
+      SortingReasoner.Options disabledOptions = new SortingReasoner.Options(s.universeCardinality(), 2,
+          true, null, 0L, TimeUnit.MILLISECONDS);
+      Map<String, Object> disabled = report(s, disabledOptions);
+      Map<String, Object> da = obj(disabled.get("analysis"));
+      eq(obj(da.get("timeout")).get("value"), big(0));
+      eq(obj(da.get("timeout")).get("unit"), "MILLISECONDS");
+      eq(da.get("completionReason"), "COMPLETE");
+      eq(da.get("statisticsPartial"), Boolean.FALSE);
     });
 
     test("Sin matriz de pares: las claves de pares estan ausentes (ausencia != cero)", () -> {
