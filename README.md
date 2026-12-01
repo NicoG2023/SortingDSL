@@ -12,6 +12,7 @@ Proyecto académico para construir en JetBrains MPS un lenguaje de clasificació
 - **Incremento 4.2 — enumeración y clasificación individual:** asignaciones validadas, enumerador perezoso, evaluador recursivo y clasificador individual implementados en el núcleo.
 - **Incremento 4.3 — análisis formal y estadísticas:** `SortingReasoner` explora una sola vez el universo, aplica presupuestos `BigInteger`, conserva contadores exactos y un número acotado de testigos, distingue resultados `PROVEN`/`REFUTED`/`UNKNOWN`, y recopila estadísticas de reglas, zonas, redundancia individual, solapamientos y conflictos por pares. El adaptador contiene comprobaciones ejecutables contra los cuatro AST válidos y los tres inválidos originales.
 - **Incremento 4.4 — integración visual:** la acción nativa **Analizar sistema de clasificación** abre una ventana Swing con Resumen, Contraejemplos, Reglas, Zonas, Solapamientos y Simulación. La solución `sortingdsl.reasoner.ui` depende del adaptador y del núcleo; ambos siguen independientes de la interfaz. La UI presenta tablas con encabezados y tooltips de identidad, una matriz de pares, distribución exclusiva por zona y simulación que invalida el resultado al editar o pegar entradas. El checker y MAKE de MPS verifican los modelos y la compilación; la interacción visual todavía requiere comprobación manual en un IDE con ventana gráfica.
+- - **Sprint 5 — Generator/TextGen e informes JSON:** `ReportSerializer`, `AnalysisReportGenerator` y componente `TextGen` sobre `SortingSystem` implementados. Genera `<SystemName>.analysis.json` en UTF-8 conforme al contrato v1 a partir de una única ejecución de `SortingReasoner`, rechaza modelos estáticamente inválidos y cuenta con suite de verificación JSON (`tests/generator/verify_json_reports.py`) junto con las 124 regresiones del núcleo. Documentación en [generación de informes JSON](docs/generator/README.md).
 
 La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Las cifras efectivas de los cuatro AST están documentadas en [arquitectura del razonador](docs/reasoner/architecture.md).
 
@@ -60,12 +61,21 @@ Para ejecutar las regresiones del núcleo desde la raíz del repositorio (despu�
 
 El script compila con `javac --release 21` en un directorio temporal y ejecuta 21 pruebas de dominios, 31 de snapshots, 35 del incremento 4.2 y 37 del incremento 4.3. Los harness usan las clases compiladas desde modelos MPS. La prueba integral sobre AST reales requiere MPS abierto y se repite mediante `SortingSystemReasonerChecks` en Console; los pasos están en [arquitectura del razonador](docs/reasoner/architecture.md).
 
-## Limitaciones conocidas
+### Generar y comprobar informes JSON
+
+Con `SortingDSL/` abierto en MPS, ejecuta **Make** sobre `sortingdsl` y luego **Generate Model** sobre el modelo sandbox deseado (por ejemplo, `sortingdsl.sandbox.demo` o `sortingdsl.sandbox.fixtures`). Los archivos `<SystemName>.analysis.json` se generan en `SortingDSL/solutions/sortingdsl.sandbox/source_gen/sortingdsl/sandbox/<modelo>/`.
+
+Para validar los reportes generados y los escenarios borde del serializador desde la raíz del repositorio:
+
+python ./tests/generator/verify_json_reports.py
+
+
+### Limitaciones conocidas
 
 - MPS informa como error las referencias enum rotas incluso en el campo inactivo de un literal; `LiteralKind` solo gobierna el tipo inferido. No se suprimen estos diagnósticos.
 - La interacción visual de filas, completion y alineación necesita una comprobación manual en el IDE. Las verificaciones de este incremento fueron por MCP; la inspección estática confirma que la proyección editable existente sigue en el modelo.
 - El editor usa `de.itemis.mps.editor.celllayout` y conserva celdas horizontales/verticales y `GridLayoutFlattenStyle`; esto verifica la dependencia y la estructura proyectiva mediante MCP, no una interacción visual. Los conceptos candidatos `CellModel_Table`/`QueryFunction_TableModel` aparecen en el registro de MPS, pero no tienen instancias en `sortingdsl.editor`, y MCP marca el runtime de `jetbrains.mps.lang.editor.table` como desactualizado.
-- La ventana Swing no ha tenido comprobación visual manual en MPS; tema, escalado, pantalla pequeña y controles quedan pendientes. No hay exportación JSON, SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
+- La ventana Swing no ha tenido comprobación visual manual en MPS; tema, escalado, pantalla pequeña y controles quedan pendientes. - No hay SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
 - La integración de MPS se ejecuta desde Console; todavía no está empaquetada como una suite `@tests` automatizable sin IDE. No se demostró clonación limpia en otro equipo.
 - El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
 
