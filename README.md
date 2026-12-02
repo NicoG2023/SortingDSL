@@ -1,122 +1,146 @@
 # SortingDSL
 
-Proyecto académico para construir en JetBrains MPS un lenguaje de clasificación logística y un razonador formal. La especificación funcional y formal se mantiene en [SortingDSL.md](SortingDSL.md).
+**SortingDSL** es un lenguaje de dominio específico implementado en JetBrains MPS para describir y verificar sistemas de clasificación logística basados en reglas. El proyecto analiza todos los paquetes posibles de un dominio finito, detecta faltas de cobertura y conflictos, y produce propiedades formales y contraejemplos. Es una herramienta académica de análisis de modelos; no controla maquinaria ni ejecuta operaciones logísticas.
 
-## Estado de los sprints
+La especificación formal y los resultados de los tres hitos están enlazados al final de este documento.
 
-- **Sprint 0 — preparación:** repositorio, documentación de trabajo y entorno MPS preparados.
-- **Sprint 1 — diseño formal:** propuesta del Hito 1 y especificación del lenguaje y del razonador documentadas.
-- **Sprint 2 — Structure + Editor:** metamodelo de 14 conceptos del dominio, editor proyectivo y cuatro raíces válidas en `sortingdsl.sandbox.demo`.
-- **Sprint 3 — Constraints + Typesystem:** validaciones declarativas, scoping contextual e inferencia estática implementados. El incremento 3.4 cierra el Sandbox y audita el Hito 2. MAKE de `sortingdsl` y MAKE de todo el proyecto tuvieron éxito en MPS 2026.2 build `262.11879.701`.
-- **Incremento 4.1 — núcleo semántico y adaptador:** núcleo inmutable y sin dependencias MPS; adaptador separado extrae snapshots desde el AST.
-- **Incremento 4.2 — enumeración y clasificación individual:** asignaciones validadas, enumerador perezoso, evaluador recursivo y clasificador individual implementados en el núcleo.
-- **Incremento 4.3 — análisis formal y estadísticas:** `SortingReasoner` explora una sola vez el universo, aplica presupuestos `BigInteger`, conserva contadores exactos y un número acotado de testigos, distingue resultados `PROVEN`/`REFUTED`/`UNKNOWN`, y recopila estadísticas de reglas, zonas, redundancia individual, solapamientos y conflictos por pares. El adaptador contiene comprobaciones ejecutables contra los cuatro AST válidos y los tres inválidos originales.
-- **Incremento 4.4 — integración visual:** la acción nativa **Analizar sistema de clasificación** abre una ventana Swing con Resumen, Contraejemplos, Reglas, Zonas, Solapamientos y Simulación. La solución `sortingdsl.reasoner.ui` depende del adaptador y del núcleo; ambos siguen independientes de la interfaz. La UI presenta tablas con encabezados y tooltips de identidad, una matriz de pares, distribución exclusiva por zona y simulación que invalida el resultado al editar o pegar entradas. En el cierre del incremento 6.1 el usuario confirmó visualmente que las etiquetas de cantidades y porcentajes de Zonas están fuera de las barras y tienen contraste adecuado.
-- **Sprint 5 — Generator/TextGen e informes JSON:** `ReportSerializer`, `AnalysisReportGenerator` y TextGen sobre `SortingSystem` generan `<SystemName>.analysis.json` desde AST reales. El grafo MPS es acíclico: el adaptador reconoce conceptos por metadatos y no depende del módulo del lenguaje. El contrato v1 incluye el timeout efectivo. El procedimiento de generación y validación con recibo está en [generación de informes JSON](docs/generator/README.md).
-- **Incremento 6.1 — pruebas nativas MPS:** bloques A, B, C.1 y D **COMPLETADOS**; C.2 **COMPLETADO** mediante generación real de MPS y validación por recibos; C.3 **COMPLETADO CON LIMITACIONES**: no se automatizó `EditorTestCase` para la edición proyectiva, que queda como cobertura manual complementaria. La suite nativa ejecutó 81/81 métodos; las regresiones Java (150/150), Python (9/9), los seis informes JSON y el rechazo de los tres sistemas inválidos pasaron. Consulta la [matriz y ejecución de pruebas MPS](docs/testing/mps-tests.md) y el [informe del incremento 6.1](INCREMENTO_6_1.md).
-- **Incremento 6.2 — evaluación y auditoría:** benchmarks reproducibles, trazabilidad R00–R14 y auditoría técnica completados. Se ejecutaron cinco repeticiones por configuración: universo hasta 10.000.000 completo, reglas 4–64 con pares ON/OFF, presupuestos, cancelación y timeout. Java pasó 156/156 y Python 9/9; recibos de los seis informes validados. La clonación limpia en el mismo computador se comprobó a nivel Git/archivos; apertura, Make y aceptación visual del clon quedan pendientes de operación manual en MPS. No se probó en un segundo computador. Consulta [evaluación experimental](docs/evaluation/benchmark.md), [casos R00–R14](docs/evaluation/reference-cases.md), [portabilidad](docs/evaluation/portability.md) y [auditoría técnica](docs/evaluation/technical-audit.md). El informe local `INCREMENTO_6_2.md` no debe añadirse al commit.
+## Contexto académico
 
-La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Las cifras efectivas de los cuatro AST están documentadas en [arquitectura del razonador](docs/reasoner/architecture.md).
+- **Universidad:** Universidad Distrital Francisco José de Caldas.
+- **Asignatura:** Ciencias de la Computación III.
+- **Integrantes:** Nicolás Guevara Herrán y Daniel Felipe Sanchez Garcia.
+- **Profesor:** Helio Henry Ramirez Arevalo.
+- **Proyecto:** diseño e implementación de un DSL con razonador formal en JetBrains MPS.
 
-## Semántica estática
+## Problema y objetivos
 
-Constraints comprueba rangos enteros, unicidad de nombres de declaraciones y valores enum, y ubicación válida de los nodos. Las referencias de atributo, zona y valor enumerado se restringen al `SortingSystem` que las contiene. Los destinos que no pertenecen a ese ámbito producen diagnósticos de scope incluso si la referencia está enlazada a un nodo existente de otro sistema.
+Una política de clasificación puede dejar combinaciones de atributos sin destino o activar simultáneamente reglas que asignan zonas diferentes. Revisar unos pocos ejemplos no demuestra que todos los casos de un dominio estén cubiertos. SortingDSL modela atributos finitos, zonas y reglas en un AST editable y comprueba las propiedades sobre el universo completo, mientras los límites de ejecución mantienen explícitos los análisis que no alcanzan a terminar.
 
-El Typesystem nativo de MPS infiere `Int`, `Bool` y `Enum(A)`. `Enum(A)` conserva la identidad de la declaración `A`; dos atributos enum distintos tienen tipos incompatibles aunque compartan nombres de valores. Se validan compatibilidad de comparaciones, operadores lógicos y condiciones booleanas. `LiteralKind` selecciona qué campo del literal se interpreta; puede cambiarse mediante el Inspector. MPS puede seguir reportando una referencia enum inactiva que está rota, porque el resolvedor de referencias revisa el enlace aunque el campo no participe en la inferencia.
+La pregunta de investigación es: **¿Cómo puede un lenguaje de dominio específico, basado en lógica formal y dominios finitos, verificar automáticamente la cobertura, consistencia y determinismo de sistemas de clasificación logística, generando contraejemplos ante posibles inconsistencias?**
 
-## Sandbox
+Los objetivos alcanzados son definir el lenguaje y su editor proyectivo; validar estructura, referencias y tipos; implementar el razonador y su integración con MPS; generar informes JSON; y documentar pruebas, evaluación experimental y limitaciones.
 
-Abre el proyecto MPS desde la carpeta `SortingDSL/`.
+## Características
 
-- `sortingdsl.sandbox.demo`: raíces originales `TestSystem`, `AttributeDemo`, `ExpressionDemo` y `DistributionCenter`. MCP comprobó cero errores y advertencias en las cuatro.
-- `sortingdsl.sandbox.invalid`: raíces intencionalmente inválidas `InvalidDeclarations`, `InvalidReferences` e `InvalidExpressions`. Sus errores se conservan para inspección; no representan fallos de compilación del lenguaje.
+- Modela atributos enteros acotados, booleanos y enumeraciones nominales; zonas y reglas sin prioridad.
+- Edita el modelo directamente como AST en el editor proyectivo de MPS, incluida una tabla editable de reglas.
+- Rechaza errores estáticos mediante Constraints, scopes y Typesystem.
+- Calcula cobertura, consistencia y determinismo total; encuentra contraejemplos y estadísticas por regla y zona.
+- Permite analizar parcialmente con presupuesto, timeout y cancelación cooperativa.
+- Invoca el mismo núcleo desde la interfaz de análisis y desde TextGen para producir informes JSON.
 
-En el árbol de MPS, expande la solución `sortingdsl.sandbox`, abre el modelo `sortingdsl.sandbox.demo` para los ejemplos válidos o `sortingdsl.sandbox.invalid` para los inválidos y luego abre la raíz deseada. La comprobación semántica se ejecuta sobre el modelo o sobre cada raíz. No se repitió una prueba visual manual del editor durante el incremento 3.4.
+## Modelo matemático
 
-| Raíz | Propósito |
+Para atributos con dominios finitos no vacíos `D₁, …, Dₖ`, el universo es `U = D₁ × … × Dₖ` y su cardinalidad exacta es `N = |U| = ∏ⱼ |Dⱼ|`. Para una asignación `x`, `F(x)` es el conjunto de destinos distintos de las reglas cuyas condiciones se evalúan como verdaderas.
+
+- **Cobertura:** `∀x ∈ U: |F(x)| ≥ 1`.
+- **Consistencia:** `∀x ∈ U: |F(x)| ≤ 1`.
+- **Determinismo total:** `∀x ∈ U: |F(x)| = 1`.
+
+El razonador enumera perezosamente el producto cartesiano, evalúa las expresiones tipadas y conserva testigos acotados. Una conclusión universal requiere exploración completa; en ejecuciones parciales, las propiedades no demostradas permanecen `UNKNOWN`. La definición completa, corrección, terminación y complejidad están en [SortingDSL.md](SortingDSL.md) y [la arquitectura](docs/reasoner/architecture.md).
+
+## Arquitectura
+
+| Módulo o componente | Responsabilidad |
 |---|---|
-| `TestSystem` | Reglas booleanas básicas. |
-| `AttributeDemo` | Atributos enteros, booleanos, enum y zonas. |
-| `ExpressionDemo` | Comparaciones, lógica y referencias enum. |
-| `DistributionCenter` | Caso logístico de referencia. |
-| `InvalidDeclarations` | Rango invertido, nombres repetidos y valores enum repetidos. |
-| `InvalidReferences` | Referencias enlazadas a atributo, zona y valor enum reales de otro `SortingSystem`. |
-| `InvalidExpressions` | Comparación Int/Bool, `NOT` de Int, comparación de enums distintos y condición no booleana. |
+| `sortingdsl` | Metamodelo, editor, Constraints, Typesystem y TextGen del lenguaje. |
+| `sortingdsl.reasoner` | Núcleo Java independiente de MPS: snapshot, dominios, evaluación, clasificación y razonamiento. |
+| `sortingdsl.reasoner.adapter` | Lectura del AST MPS, validación de entrada y adaptación a snapshot; integración del generador de informes. |
+| `sortingdsl.reasoner.ui` | Acción de MPS y ventana interactiva para analizar y simular. |
+| `sortingdsl.sandbox` | Ejemplos válidos e inválidos y fixtures de generación. |
+| `sortingdsl.tests` | Modelos `@tests` ejecutados por el framework nativo de MPS. |
 
-Diagnósticos observados en MCP: `InvalidDeclarations` tiene 1 error de rango y 4 emisiones del error de nombre duplicado (incluye ambos atributos y ambos valores `ON`); `InvalidReferences` tiene 1 error para cada referencia fuera de scope (el error enum se emite sobre los dos operandos); `InvalidExpressions` tiene tres reportes `SortingIntType` no es subtipo fuerte de `SortingBoolType` y uno `destinationLocal` no es subtipo fuerte de `priorityHigh`. Los detalles están en [validación del Hito 2](docs/hito2/validacion.md).
+El grafo de módulos de producción es acíclico. El núcleo no conserva nodos MPS ni depende de MPS o Swing. Para los componentes y el contrato de informes, consulta [arquitectura del razonador](docs/reasoner/architecture.md) y [generación JSON](docs/generator/README.md).
 
-## Abrir, compilar y comprobar
+## Requisitos del entorno
 
-Requisitos comprobados para este checkout: JetBrains MPS 2026.2 build `262.11879.701`, Git y servidor MPS MCP con Projectional Agent Toolkit. Abre `SortingDSL/`, compila el módulo de lenguaje `sortingdsl` mediante **Make** y, para comprobar compilación general, ejecuta Make del proyecto. La comprobación exhaustiva del Sandbox se obtiene sobre los modelos `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.invalid` desde el checker de MPS/MCP. Espera diagnósticos en el segundo; el MAKE del lenguaje y de todo el proyecto fueron exitosos aunque ese modelo los tenga.
+- JetBrains MPS **2026.2**, build `262.11879.701` (versión verificada para esta entrega).
+- Java **21** para ejecutar las suites y el harness; `tests/reasoner/run.sh` y el benchmark compilan con `javac --release 21`. En la evaluación, el runtime fue OpenJDK 21.0.13.1 y `javac` 24.0.1.
+- Git y Python 3 para las pruebas negativas y la validación de informes.
+- Las 18 bibliotecas JAR requeridas del subconjunto MPS Extensions están versionadas en `SortingDSL/lib/mps-extensions`; se resuelven con una ruta relativa al proyecto. El subconjunto Cell Layout/MPS Hacks `2026.1.27018.609296e` tiene compatibilidad experimental con MPS 2026.2; no se incluye la distribución completa de MPS Extensions.
 
-La biblioteca vendorizada se encuentra en `SortingDSL/lib/mps-extensions`, enlazada con `$PROJECT_DIR$/lib/mps-extensions`; contiene Cell Layout y Hacks de MPS Extensions `2026.1.27018.609296e` bajo Apache 2.0. Las dependencias de la biblioteca son módulos de MPS y el JDK, por lo que la ruta es relativa al proyecto. La compatibilidad de este subconjunto con MPS 2026.2 es experimental, no una garantía oficial; la distribución completa de MPS Extensions no se incluye.
+No se requieren Maven, Gradle ni dependencias externas de Java.
 
-### Abrir el razonador
+## Clonar, abrir y compilar
 
-Con `SortingDSL/` abierto en MPS, selecciona una raíz `SortingSystem` o uno de sus nodos descendientes en el editor proyectivo o el árbol del proyecto. Abre el menú contextual y elige **Analizar sistema de clasificación**. Consulta [la guía del razonador](docs/reasoner/user-guide.md) para presupuestos, resultados y simulación. La ventana admite maximización/restauración nativas; los resultados se refieren a la instantánea tomada al pulsar **Analizar**.
-
-Para ejecutar las regresiones del núcleo desde la raíz del repositorio (después de Make de `sortingdsl.reasoner` en MPS):
-
-```bash
-./tests/reasoner/run.sh
-```
-
-El script compila con `javac --release 21` en un directorio temporal y ejecuta 21 pruebas de dominios, 31 de snapshots, 35 de enumeración/evaluación/clasificación, 37 del incremento 4.3 y 32 de serialización (156 en total). Seis comprobaciones de casos R00–R14 se añadieron en 6.2. Los harness usan las clases compiladas desde modelos MPS. La prueba integral sobre AST reales requiere MPS abierto y se repite mediante `SortingSystemReasonerChecks` en Console; los pasos están en [arquitectura del razonador](docs/reasoner/architecture.md).
-
-### Ejecutar el benchmark del razonador
-
-Después de hacer Make de `sortingdsl.reasoner` en MPS:
+Clona con la URL oficial que usa el equipo (no hay una URL publicada en estos archivos):
 
 ```bash
-bash ./tests/benchmark/run.sh --csv /tmp/sortingdsl-benchmark.csv
+git clone URL_DEL_REPOSITORIO
+cd DIRECTORIO_RESULTANTE
 ```
 
-El script necesita runtime Java 21 y un `javac` compatible con `--release 21`. Compila el harness a un directorio temporal, invoca el núcleo compilado real, limita cada análisis a 10 s y el conjunto a 600 s. Cada ejecución requiere un destino CSV nuevo; no sobrescribe evidencia existente por defecto. Consulta las [instrucciones del harness](tests/benchmark/README.md) para ajustar tamaños, repeticiones y presupuestos.
+Sustituye ambos marcadores por la URL y el nombre de carpeta reales. En MPS abre el directorio `SortingDSL/` dentro de esa clonación.
 
-### Generar y comprobar informes JSON
+En una primera apertura, si MPS muestra `concept is not found`, `Can't find language: sortingdsl` o `No runtime information for language sortingdsl`, inicializa el runtime:
 
-Con `SortingDSL/` abierto en MPS, prepara una generación nueva desde la ventana MPS Console ejecutando `#removeGenSources(<project>)`. Luego captura el inicio UTC y ejecuta **Make** sobre `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.fixtures` (o **Make whole project**). Esta preparación usa el mecanismo de MPS para quitar los outputs administrados; es necesaria porque MPS puede conservar el `mtime` de un archivo cuyo contenido no cambió. Los archivos `<SystemName>.analysis.json` se generan en `SortingDSL/solutions/sortingdsl.sandbox/source_gen/sortingdsl/sandbox/<modelo>/`.
+1. Abre **File → Settings → Build, Execution, Deployment → Generator**.
+2. Desactiva temporalmente **Check models for errors before generation**.
+3. Ejecuta **Rebuild Language** sobre `sortingdsl`.
+4. Reactiva **Check models for errors before generation**.
+5. Ejecuta Make/Rebuild siguiendo las dependencias: `sortingdsl.reasoner`, `sortingdsl.reasoner.adapter`, `sortingdsl`, `sortingdsl.reasoner.ui`, Sandbox y `sortingdsl.tests`.
 
-Antes de **Generate Model**, captura el inicio de la ejecución en UTC. Después de generar `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.fixtures` en MPS, registra y valida los archivos recién producidos:
+No edites los XML internos de MPS. Si un módulo se agregó fuera de la sesión actual de IDE, recarga los módulos del proyecto antes de trabajar. El checker del modelo `sortingdsl.sandbox.invalid` debe mostrar diagnósticos intencionales; no son errores inesperados del lenguaje. Los detalles del bootstrap y las dependencias están en [Validación del Hito 2](docs/hito2/validacion.md) y [Pruebas nativas de MPS](docs/testing/mps-tests.md).
+
+## Uso del lenguaje y el razonador
+
+En el árbol de proyecto, abre `sortingdsl.sandbox.demo` y selecciona `DistributionCenter`. Su dominio tiene 120 asignaciones y las reglas de referencia producen 120 clasificaciones únicas, sin huecos ni conflictos. El editor permite navegar y cambiar referencias y condiciones de las reglas.
+
+Para analizarlo, selecciona la raíz `SortingSystem` o un nodo descendiente, abre el menú contextual y elige **Analizar sistema de clasificación**. La acción abre las vistas de resumen, contraejemplos, reglas, zonas, solapamientos y simulación. Para observar un conflicto, usa el fixture aislado `DistributionCenter_R01`, en el que cambiar R2 de `weight > 10` a `weight >= 10` produce un conflicto en `(10, LOCAL, false)`; no hace falta modificar el Sandbox original. La [guía de usuario](docs/reasoner/user-guide.md) describe resultados, opciones y simulación.
+
+## Informes JSON
+
+La generación se ejecuta en MPS sobre los modelos `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.fixtures` mediante **Generate Model** o Make/Rebuild. TextGen de `SortingSystem` llama a `AnalysisReportGenerator`, que obtiene un snapshot, rechaza modelos estáticamente inválidos, analiza una vez y delega el JSON UTF-8 al `ReportSerializer`. Se generan seis archivos `.analysis.json`; el contrato incluye estados formales, métricas, estadísticas, testigos, presupuesto, timeout y causa de terminación.
+
+El validador Python comprueba los informes y los recibos que fijan el momento, tamaño y SHA-256 de la generación:
 
 ```bash
-python3 ./tests/generator/verify_json_reports.py --record-generation --started-at '2026-12-01T21:52:51Z'
-python3 ./tests/generator/verify_json_reports.py
+python3 tests/generator/verify_json_reports.py
 ```
 
-Sustituye la fecha ilustrativa por la hora real capturada después de `#removeGenSources` e inmediatamente antes de **Make**. El recibo guarda `mtime` y SHA-256; una validación posterior falla si falta un informe, el JSON es inválido, los datos no coinciden con los oráculos o el archivo cambió. Ejecuta además las pruebas negativas del validador:
+Esta orden valida los artefactos existentes; la generación requiere MPS abierto. Sigue [la guía de generación](docs/generator/README.md) para limpiar outputs con los mecanismos de MPS, regenerar y registrar un recibo nuevo. No ejecutes la validación como si hubiese regenerado los informes.
+
+## Pruebas
+
+Las suites Java requieren las clases del núcleo compiladas por MPS en `classes_gen/`:
 
 ```bash
-bash ./tests/generator/run.sh
+bash tests/reasoner/run.sh
+bash tests/generator/run.sh
 ```
 
+La primera ejecuta **156/156 comprobaciones Java** del núcleo; la segunda ejecuta **9/9 pruebas negativas Python** del validador y contrato. Para ejecutar las pruebas nativas, abre la solución `sortingdsl.tests` y ejecuta sus modelos `@tests` con el runner de MPS según [la guía de pruebas](docs/testing/mps-tests.md). La aceptación final registrada para 6.1 fue **81/81 métodos nativos**; no equivale a la ejecución de las suites Java/Python ni a cobertura de código.
 
-### Limitaciones conocidas
+## Evaluación experimental
 
-- MPS informa como error las referencias enum rotas incluso en el campo inactivo de un literal; `LiteralKind` solo gobierna el tipo inferido. No se suprimen estos diagnósticos.
-- La edición de filas y completion del editor proyectivo no se automatizaron con `EditorTestCase` en el incremento 6.1; la estructura estática existente se conserva y esa interacción requiere comprobación manual en el IDE.
-- El editor usa `de.itemis.mps.editor.celllayout` y conserva celdas horizontales/verticales y `GridLayoutFlattenStyle`; esto verifica la dependencia y la estructura proyectiva mediante MCP, no una interacción visual. Los conceptos candidatos `CellModel_Table`/`QueryFunction_TableModel` aparecen en el registro de MPS, pero no tienen instancias en `sortingdsl.editor`, y MCP marca el runtime de `jetbrains.mps.lang.editor.table` como desactualizado.
-- El usuario confirmó manualmente la visualización de la gráfica de Zonas tras el rebuild. No se evaluaron aquí de forma independiente todos los temas, escalados, tamaños de pantalla ni controles de la ventana.
-- No hay SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
-- La generación TextGen se verifica ejecutando Make de MPS y el validador Python con recibos; no existe una aserción nativa de `jetbrains.mps.lang.test` sobre el archivo final. No se demostró clonación limpia en otro equipo.
-- En 6.2, el clon limpio `/tmp/sortingdsl-6.2-portability-3ba31c2` no se abrió en MPS porque esta sesión no puede controlar la apertura del proyecto en la instancia conectada. La apertura, bootstrap, Make, 81 pruebas nativas y aceptación visual están identificadas como pendientes; el clon se conserva para esa revisión.
-- El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
+La evidencia de 6.2 registra cinco repeticiones por configuración y dos calentamientos. En la familia de tamaño, el razonador completó **10.000.000 de 10.000.000 asignaciones en las cinco repeticiones**, con mediana de 7.411,756 ms en el entorno documentado. Para 64 reglas sobre 10.000 asignaciones, la mediana observada fue 2.944,602 ms con estadísticas por pares activadas y 43,700 ms desactivadas; los resultados fundamentales se mantuvieron iguales. Son mediciones de una máquina y fixtures sintéticos, no una demostración de complejidad asintótica.
 
-Consulta [docs/typesystem-sprint-3.md](docs/typesystem-sprint-3.md) para la evidencia del Typesystem y [docs/hito2/validacion.md](docs/hito2/validacion.md) para la matriz de requisitos, los resultados de MCP y las limitaciones.
+Después de Make del módulo `sortingdsl.reasoner`, reproduce el experimento completo con:
 
-### Primera compilación desde una clonación limpia
+```bash
+bash tests/benchmark/run.sh --csv /tmp/sortingdsl-benchmark.csv
+```
 
-Al abrir SortingDSL por primera vez, MPS puede mostrar errores como `concept is not found`, `Can't find language: sortingdsl` o `No runtime information for language sortingdsl`, debido a que el runtime del lenguaje todavía no ha sido generado.
+La orden produce un CSV nuevo y elimina sus clases temporales. El archivo versionado [benchmark-results.csv](docs/evaluation/benchmark-results.csv) conserva la evidencia de la ejecución definitiva; el método, entorno y limitaciones están en [benchmark.md](docs/evaluation/benchmark.md) y [README del harness](tests/benchmark/README.md). No se debe sobrescribir la evidencia versionada al reproducir.
 
-Para inicializar el lenguaje:
+## Resultados y limitaciones conocidas
 
-1. Abrir el proyecto `SortingDSL` en JetBrains MPS 2026.2.
-2. Acceder a **File → Settings → Build, Execution, Deployment → Generator**.
-3. Desactivar temporalmente **Check models for errors before generation**.
-4. Seleccionar el módulo de lenguaje `sortingdsl` y ejecutar **Rebuild Language**.
-5. Una vez generado correctamente el lenguaje, reactivar la opción de validación previa.
-6. Verificar los ejemplos de Sandbox.
+La aceptación aprobada reúne **81 métodos nativos MPS** (6.1), **156 comprobaciones Java** y **9 pruebas negativas Python** (verificaciones posteriores), distribuidas entre tres suites. Los seis informes JSON fueron generados por MPS y validados mediante recibos; los tres sistemas estáticamente inválidos fueron rechazados y los 13 diagnósticos intencionales del Sandbox se conservaron.
 
-Los ejemplos de `sortingdsl.sandbox.invalid` contienen errores semánticos intencionales y se utilizan para demostrar las capacidades de validación del lenguaje.
+La evaluación experimental confirmó exploración completa hasta diez millones para la familia medida; no garantiza que cualquier universo de ese tamaño termine dentro del límite. El producto cartesiano puede crecer exponencialmente. Las estadísticas por pares y algunas operaciones de contribución única tienen coste potencialmente cuadrático en el número de reglas. Timeout y cancelación son cooperativos entre asignaciones. No hay `EditorTestCase` automatizado; la interacción visual del editor se validó manualmente. TextGen se verificó mediante generación MPS real y recibos, no con una aserción nativa directa sobre el archivo final. El framework tiene una limitación localizada al comprobar un scope con `checkingReference` sin referencia asignada. No se hizo una medición rigurosa de memoria.
 
-No es necesario instalar bibliotecas externas adicionales, ya que las dependencias de Cell Layout están incluidas en el repositorio.
+Se creó una clonación limpia en el mismo computador y se comprobó que contiene los archivos versionados sin artefactos generados copiados. No se abrió ni ejecutó esa clonación en MPS; no se verificó portabilidad en otro equipo. La compatibilidad de las extensiones MPS es experimental. La tabla de prioridades, evidencia y estados está en [auditoría técnica](docs/evaluation/technical-audit.md); las definiciones y resultados de R00–R14 están en [casos de referencia](docs/evaluation/reference-cases.md).
+
+## Documentación del proyecto
+
+- [Especificación formal](SortingDSL.md)
+- [Propuesta del Hito 1 (fuente LaTeX)](docs/hito1/propuesta.tex) y [PDF](docs/hito1/propuesta.pdf)
+- [Validación del Hito 2](docs/hito2/validacion.md)
+- [Arquitectura del razonador](docs/reasoner/architecture.md) y [guía de usuario](docs/reasoner/user-guide.md)
+- [Generación y contrato JSON](docs/generator/README.md)
+- [Pruebas nativas de MPS](docs/testing/mps-tests.md)
+- [Evaluación experimental](docs/evaluation/benchmark.md), [casos R00–R14](docs/evaluation/reference-cases.md), [auditoría técnica](docs/evaluation/technical-audit.md) y [estado de portabilidad](docs/evaluation/portability.md)
+- [Conceptos del Typesystem del Sprint 3](docs/typesystem-sprint-3.md)
+- [Entrega final del Hito 3](docs/hito3/entrega-final.md) (este documento consolida la entrega)
+
+El video técnico ya fue grabado; su ubicación y entrega dependen del mecanismo acordado con el profesor. La versión `v1.0.0` está preparada para publicación por el equipo, pero este repositorio no crea ni publica una etiqueta o release.

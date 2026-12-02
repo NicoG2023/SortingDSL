@@ -10,7 +10,7 @@ Se creó una clonación independiente y limpia en el mismo computador desde `mai
 
 Está separado del repositorio original y permanece en estado detached, sin archivos generados ni cambios. Esto comprueba reproducibilidad de checkout en el mismo entorno; **no es una prueba en un segundo computador**.
 
-La prueba MPS del clon no se completó. El servidor MPS conectado puede inspeccionar y validar el proyecto original, pero no ofrece una operación de apertura de proyecto; la shell disponible no puede controlar la instancia MPS conectada. No se cerró el original para evitar dejar al usuario en la pantalla Welcome sin poder reabrirlo desde esta sesión. El clon permanece cerrado y conservado para que se revise manualmente.
+La prueba MPS del clon no se completó. El servidor MPS conectado puede inspeccionar y validar el proyecto original, pero no ofrece una operación de apertura de proyecto; la shell disponible no puede controlar la instancia MPS conectada. No se cerró el original para evitar dejar al usuario en la pantalla Welcome sin poder reabrirlo desde esta sesión. El usuario decidió no continuar con la verificación de portabilidad; el clon permanece cerrado y conservado. Esta documentación registra el alcance realizado y no deja una acción de portabilidad abierta para la entrega.
 
 ## Commit y entorno
 
@@ -27,7 +27,7 @@ La prueba MPS del clon no se completó. El servidor MPS conectado puede inspecci
 1. Clonar el repositorio a una carpeta independiente y hacer checkout del commit de base fijado. En esta evaluación se usó `git clone --no-local` a la ruta temporal indicada; no se copió nada del checkout original.
 2. Confirmar que el clone está limpio. La revisión encontró 18 JAR versionados de MPS Extensions, tres modelos `sortingdsl.tests.*@tests` y cero artefactos ignorados/generados en el nuevo directorio.
 3. Abrir `SortingDSL/` del clon en MPS 2026.2. No abrir a la vez original y clon: ambos contienen los mismos IDs de módulos MPS.
-4. Seguir el bootstrap de [README.md](../../README.md#primera-compilación-desde-una-clonación-limpia): desactivar temporalmente `Check models for errors before generation`, hacer **Rebuild Language** de `sortingdsl`, y reactivar esa opción después.
+4. Seguir el bootstrap de [README.md](../../README.md#clonar-abrir-y-compilar): desactivar temporalmente `Check models for errors before generation`, hacer **Rebuild Language** de `sortingdsl`, y reactivar esa opción después.
 5. Hacer Make/Rebuild en orden de dependencias: `sortingdsl.reasoner` → `sortingdsl.reasoner.adapter` → `sortingdsl` → `sortingdsl.reasoner.ui` y plugin → Sandbox → `sortingdsl.tests`. Si la primera carga no ofrece los módulos hasta generar el lenguaje, completar primero el paso 4.
 6. Revisar los checkers y Make/Rebuild. Los diagnósticos en `sortingdsl.sandbox.invalid` son intencionales. Las configuraciones de ejecución de MPS son personales; las pruebas deben seleccionarse por raíz/modelo desde el runner y no dependen de run configurations versionadas.
 7. Para los seis informes: desde MPS Console ejecutar `#removeGenSources(<project>)`; capturar el instante UTC; Make de `sortingdsl.sandbox.demo` y `sortingdsl.sandbox.fixtures`; registrar y validar el recibo con los comandos del README.
@@ -58,9 +58,9 @@ Un helper `get_project_modules` de MCP devolvió una lista vacía, mientras `mps
 
 Checkers ejecutados en el proyecto original: lenguaje 6 modelos/53 raíces, núcleo 1/20, adaptador 1/4 y UI/plugin 2/4. Todos devolvieron “no problems found”; la información del checker sobre strings/tipos técnicos no se cuenta como advertencias.
 
-## Operaciones manuales pendientes
+## Transición manual que no se realizó
 
-Para completar C.3 y C.4:
+Los pasos siguientes describen el procedimiento que habría sido necesario para completar C.3 y C.4; **no son tareas pendientes de este incremento**, porque se decidió no continuar la comprobación:
 
 1. En el original, guardar todos los modelos y anotar `git status --short` antes de cerrar. Conservar toda diferencia previa del Sandbox; no editar los modelos originales durante esta revisión.
 2. Cerrar el proyecto original en MPS.
@@ -69,7 +69,7 @@ Para completar C.3 y C.4:
 5. Completar la lista de aceptación visual de la sección siguiente y registrar resultados.
 6. Cerrar el clon, reabrir el proyecto original, comprobar la ruta MCP y confirmar que el estado de Git previo se conservó.
 
-### Aceptación visual del usuario
+### Lista de aceptación visual preparada, no ejecutada
 
 - [ ] Abrir `DistributionCenter` y confirmar que el editor tabular funciona.
 - [ ] Modificar y restaurar una regla en un fixture aislado.
@@ -81,4 +81,4 @@ Para completar C.3 y C.4:
 - [ ] Generar un informe mediante TextGen.
 - [ ] Ejecutar al menos una raíz nativa de pruebas desde el IDE.
 
-No se afirma haber realizado interacciones visuales del clon. El original debe permanecer cerrado mientras se usa el clon para impedir ambigüedad por IDs MPS iguales. El clon se conserva en `/tmp` hasta que el usuario complete la revisión.
+No se afirma haber realizado interacciones visuales del clon. No se abrió, ejecutó ni eliminó el clon temporal. La clonación limpia en el mismo computador es la única evidencia de portabilidad; la apertura/build MPS y la prueba en otro equipo no se realizaron.

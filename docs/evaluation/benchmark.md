@@ -1,6 +1,6 @@
 # Evaluación experimental del razonador
 
-- **Ejecución:** 2026-12-02, 04:01:04–04:02:32 UTC.
+- **Ejecución definitiva registrada en el CSV:** 2026-12-02, 04:09:07–04:10:35 UTC.
 - **Commit base:** `3ba31c2a3c3fd9407fa277b4dc7b4f702fdb1068` (`main`; commit aprobado de 6.1).
 - **Datos brutos:** [benchmark-results.csv](benchmark-results.csv), 107 filas de medición individual y 21 filas agregadas.
 **Reproducción:** [tests/benchmark/README.md](../../tests/benchmark/README.md).
