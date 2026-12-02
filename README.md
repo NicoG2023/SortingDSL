@@ -14,6 +14,7 @@ Proyecto académico para construir en JetBrains MPS un lenguaje de clasificació
 - **Incremento 4.4 — integración visual:** la acción nativa **Analizar sistema de clasificación** abre una ventana Swing con Resumen, Contraejemplos, Reglas, Zonas, Solapamientos y Simulación. La solución `sortingdsl.reasoner.ui` depende del adaptador y del núcleo; ambos siguen independientes de la interfaz. La UI presenta tablas con encabezados y tooltips de identidad, una matriz de pares, distribución exclusiva por zona y simulación que invalida el resultado al editar o pegar entradas. En el cierre del incremento 6.1 el usuario confirmó visualmente que las etiquetas de cantidades y porcentajes de Zonas están fuera de las barras y tienen contraste adecuado.
 - **Sprint 5 — Generator/TextGen e informes JSON:** `ReportSerializer`, `AnalysisReportGenerator` y TextGen sobre `SortingSystem` generan `<SystemName>.analysis.json` desde AST reales. El grafo MPS es acíclico: el adaptador reconoce conceptos por metadatos y no depende del módulo del lenguaje. El contrato v1 incluye el timeout efectivo. El procedimiento de generación y validación con recibo está en [generación de informes JSON](docs/generator/README.md).
 - **Incremento 6.1 — pruebas nativas MPS:** bloques A, B, C.1 y D **COMPLETADOS**; C.2 **COMPLETADO** mediante generación real de MPS y validación por recibos; C.3 **COMPLETADO CON LIMITACIONES**: no se automatizó `EditorTestCase` para la edición proyectiva, que queda como cobertura manual complementaria. La suite nativa ejecutó 81/81 métodos; las regresiones Java (150/150), Python (9/9), los seis informes JSON y el rechazo de los tres sistemas inválidos pasaron. Consulta la [matriz y ejecución de pruebas MPS](docs/testing/mps-tests.md) y el [informe del incremento 6.1](INCREMENTO_6_1.md).
+- **Incremento 6.2 — evaluación y auditoría:** benchmarks reproducibles, trazabilidad R00–R14 y auditoría técnica completados. Se ejecutaron cinco repeticiones por configuración: universo hasta 10.000.000 completo, reglas 4–64 con pares ON/OFF, presupuestos, cancelación y timeout. Java pasó 156/156 y Python 9/9; recibos de los seis informes validados. La clonación limpia en el mismo computador se comprobó a nivel Git/archivos; apertura, Make y aceptación visual del clon quedan pendientes de operación manual en MPS. No se probó en un segundo computador. Consulta [evaluación experimental](docs/evaluation/benchmark.md), [casos R00–R14](docs/evaluation/reference-cases.md), [portabilidad](docs/evaluation/portability.md) y [auditoría técnica](docs/evaluation/technical-audit.md). El informe local `INCREMENTO_6_2.md` no debe añadirse al commit.
 
 La validez estructural y de tipos no demuestra las propiedades lógicas de un sistema de clasificación. Las cifras efectivas de los cuatro AST están documentadas en [arquitectura del razonador](docs/reasoner/architecture.md).
 
@@ -60,7 +61,17 @@ Para ejecutar las regresiones del núcleo desde la raíz del repositorio (despu�
 ./tests/reasoner/run.sh
 ```
 
-El script compila con `javac --release 21` en un directorio temporal y ejecuta 21 pruebas de dominios, 31 de snapshots, 35 del incremento 4.2 y 37 del incremento 4.3. Los harness usan las clases compiladas desde modelos MPS. La prueba integral sobre AST reales requiere MPS abierto y se repite mediante `SortingSystemReasonerChecks` en Console; los pasos están en [arquitectura del razonador](docs/reasoner/architecture.md).
+El script compila con `javac --release 21` en un directorio temporal y ejecuta 21 pruebas de dominios, 31 de snapshots, 35 de enumeración/evaluación/clasificación, 37 del incremento 4.3 y 32 de serialización (156 en total). Seis comprobaciones de casos R00–R14 se añadieron en 6.2. Los harness usan las clases compiladas desde modelos MPS. La prueba integral sobre AST reales requiere MPS abierto y se repite mediante `SortingSystemReasonerChecks` en Console; los pasos están en [arquitectura del razonador](docs/reasoner/architecture.md).
+
+### Ejecutar el benchmark del razonador
+
+Después de hacer Make de `sortingdsl.reasoner` en MPS:
+
+```bash
+bash ./tests/benchmark/run.sh --csv /tmp/sortingdsl-benchmark.csv
+```
+
+El script necesita runtime Java 21 y un `javac` compatible con `--release 21`. Compila el harness a un directorio temporal, invoca el núcleo compilado real, limita cada análisis a 10 s y el conjunto a 600 s. Cada ejecución requiere un destino CSV nuevo; no sobrescribe evidencia existente por defecto. Consulta las [instrucciones del harness](tests/benchmark/README.md) para ajustar tamaños, repeticiones y presupuestos.
 
 ### Generar y comprobar informes JSON
 
@@ -88,6 +99,7 @@ bash ./tests/generator/run.sh
 - El usuario confirmó manualmente la visualización de la gráfica de Zonas tras el rebuild. No se evaluaron aquí de forma independiente todos los temas, escalados, tamaños de pantalla ni controles de la ventana.
 - No hay SAT/SMT, equivalencia lógica general ni generación Java. Las estadísticas porcentuales de un análisis incompleto usan como denominador únicamente las asignaciones exploradas y se identifican como parciales.
 - La generación TextGen se verifica ejecutando Make de MPS y el validador Python con recibos; no existe una aserción nativa de `jetbrains.mps.lang.test` sobre el archivo final. No se demostró clonación limpia en otro equipo.
+- En 6.2, el clon limpio `/tmp/sortingdsl-6.2-portability-3ba31c2` no se abrió en MPS porque esta sesión no puede controlar la apertura del proyecto en la instancia conectada. La apertura, bootstrap, Make, 81 pruebas nativas y aceptación visual están identificadas como pendientes; el clon se conserva para esa revisión.
 - El enunciado académico original y sus capturas no están versionados aquí. La auditoría queda limitada a los requisitos registrados en `SortingDSL.md` y en la propuesta del Hito 1.
 
 Consulta [docs/typesystem-sprint-3.md](docs/typesystem-sprint-3.md) para la evidencia del Typesystem y [docs/hito2/validacion.md](docs/hito2/validacion.md) para la matriz de requisitos, los resultados de MCP y las limitaciones.

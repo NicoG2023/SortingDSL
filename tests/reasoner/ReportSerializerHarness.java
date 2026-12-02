@@ -191,6 +191,79 @@ public final class ReportSerializerHarness {
       check(codes(j).isEmpty(), "sin diagnosticos: " + codes(j));
     });
 
+    test("R03: eliminar R4 deja 60 unicas y 60 sin cobertura", () -> {
+      SortingSystemSnapshot base = distributionCenter(false, false, false, false);
+      SortingSystemSnapshot s = new SortingSystemSnapshot("sys_r03", "R03",
+          base.attributes(), base.zones(), base.rules().subList(0, 3));
+      Map<String, Object> j = report(s, opts(s, 1, true));
+      Map<String, Object> m = obj(j.get("metrics"));
+      eq(j.get("evaluatedAssignments"), big(120));
+      eq(m.get("uniqueCount"), big(60));
+      eq(m.get("uncoveredCount"), big(60));
+      eq(m.get("conflictCount"), big(0));
+      Map<String, Object> a = obj(obj(arr(j.get("uncoveredWitnesses")).get(0)).get("assignment"));
+      eq(a.get("weight"), big(1)); eq(a.get("destination"), "LOCAL"); eq(a.get("fragile"), Boolean.TRUE);
+    });
+
+    test("R04: combinar R01 y R02 produce 109 unicas, 10 huecos y 1 conflicto", () -> {
+      SortingSystemSnapshot s = distributionCenter(true, true, false, false);
+      Map<String, Object> j = report(s, opts(s, 10, true));
+      Map<String, Object> m = obj(j.get("metrics"));
+      eq(j.get("evaluatedAssignments"), big(120));
+      eq(m.get("uniqueCount"), big(109));
+      eq(m.get("uncoveredCount"), big(10));
+      eq(m.get("conflictCount"), big(1));
+    });
+
+    test("R07: sistema sin reglas cubre cero y permanece consistente", () -> {
+      SortingSystemSnapshot base = distributionCenter(false, false, false, false);
+      SortingSystemSnapshot s = new SortingSystemSnapshot("sys_r07", "R07",
+          base.attributes(), base.zones(), Collections.<RuleSpec>emptyList());
+      Map<String, Object> j = report(s, opts(s, 1, true));
+      Map<String, Object> m = obj(j.get("metrics"));
+      eq(j.get("evaluatedAssignments"), big(120));
+      eq(m.get("uniqueCount"), big(0)); eq(m.get("uncoveredCount"), big(120)); eq(m.get("conflictCount"), big(0));
+      eq(obj(j.get("properties")).get("completeCoverage"), Boolean.FALSE);
+      eq(obj(j.get("properties")).get("conflictFree"), Boolean.TRUE);
+    });
+
+    test("R08: dominio entero unitario se analiza completamente", () -> {
+      SortingSystemSnapshot s = new SortingSystemSnapshot("sys_r08", "R08",
+          Arrays.asList(intAttr("weight", "weight", 5, 5)), Arrays.asList(zone("Only")),
+          Arrays.asList(new RuleSpec("R1", "R1", cmp(ComparisonOperator.EQ, attr("weight"), Expression.integer(5)), "Only")));
+      Map<String, Object> j = report(s, opts(s, 1, true));
+      eq(j.get("universeSize"), big(1)); eq(j.get("evaluatedAssignments"), big(1));
+      eq(obj(j.get("metrics")).get("uniqueCount"), big(1));
+      eq(obj(j.get("properties")).get("deterministicTotal"), Boolean.TRUE);
+    });
+
+    test("R12: permutar las reglas no cambia resultados fundamentales", () -> {
+      SortingSystemSnapshot base = distributionCenter(true, true, false, false);
+      List<RuleSpec> reversed = new ArrayList<>(base.rules());
+      Collections.reverse(reversed);
+      SortingSystemSnapshot permuted = new SortingSystemSnapshot("sys_r12", "R12",
+          base.attributes(), base.zones(), reversed);
+      Map<String, Object> original = report(base, opts(base, 10, true));
+      Map<String, Object> reordered = report(permuted, opts(permuted, 10, true));
+      eq(original.get("universeSize"), reordered.get("universeSize"));
+      eq(original.get("evaluatedAssignments"), reordered.get("evaluatedAssignments"));
+      eq(original.get("properties"), reordered.get("properties"));
+      Map<String, Object> om = obj(original.get("metrics")), rm = obj(reordered.get("metrics"));
+      eq(om.get("uniqueCount"), rm.get("uniqueCount"));
+      eq(om.get("uncoveredCount"), rm.get("uncoveredCount"));
+      eq(om.get("conflictCount"), rm.get("conflictCount"));
+    });
+
+    test("R14: cada regla que aporta destino unico dentro del conflicto no es redundante", () -> {
+      SortingSystemSnapshot s = distributionCenter(true, false, false, false);
+      Map<String, Object> j = report(s, opts(s, 10, true));
+      List<Object> stats = arr(j.get("ruleStats"));
+      eq(obj(stats.get(0)).get("redundancy"), "REFUTED");
+      eq(obj(stats.get(1)).get("redundancy"), "REFUTED");
+      eq(obj(j.get("properties")).get("conflictFree"), Boolean.FALSE);
+      eq(obj(j.get("properties")).get("deterministicTotal"), Boolean.FALSE);
+    });
+
     test("R05/R06: duplicada y regla insatisfacible aparecen como redundantes/insatisfacible", () -> {
       SortingSystemSnapshot s = distributionCenter(false, false, true, true);
       Map<String, Object> j = report(s, opts(s, 5, true));
